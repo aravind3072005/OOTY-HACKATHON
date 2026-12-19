@@ -25,7 +25,7 @@ from src.vision.species_head import (
     calibrate_quality_and_noise_thresholds,
 )
 
-TPR_TRADEOFF_GRID = (0.98, 0.95, 0.92, 0.90, 0.85, 0.80)
+TPR_TRADEOFF_GRID = (0.98, 0.95, 0.92, 0.90, 0.85, 0.80, 0.75, 0.70)
 VERDICT_ORDER = ("known", "possible_novel", "noise", "ambiguous")
 
 METRIC_KEYS = (
@@ -36,6 +36,7 @@ METRIC_KEYS = (
     "unknown_recall_possible_novel",
     "unknown_recall_possible_novel_or_ambiguous",
     "known_accuracy",
+    "known_flagged_possible_novel_share",
     "open_set_f1",
     "cluster_purity_test_unknown",
     "cluster_nmi_test_unknown",
@@ -256,6 +257,7 @@ def evaluate_single_image_rotation(
     known_verdicts = verdicts[known_sub]
     known_top1 = top1_species[known_sub]
     known_acc = float(np.mean((known_verdicts == "known") & (known_top1 == test_known_labels)))
+    known_flagged_novel = float(np.mean(known_verdicts == "possible_novel"))
 
     verdict_bin = np.where(verdicts == "possible_novel", "__unknown__", "known")
     f1 = float(open_set_f1(test_true_bin, verdict_bin))
@@ -285,6 +287,7 @@ def evaluate_single_image_rotation(
         "unknown_recall_possible_novel": recall_novel,
         "unknown_recall_possible_novel_or_ambiguous": recall_novel_or_ambig,
         "known_accuracy": known_acc,
+        "known_flagged_possible_novel_share": known_flagged_novel,
         "open_set_f1": f1,
         "verdict_confusion": verdict_confusion,
         "tradeoff_table": tradeoff_table,
