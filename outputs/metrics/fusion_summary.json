@@ -1,0 +1,50 @@
+{
+  "total_fused_events": 11788,
+  "audio_only": 0,
+  "image_only": 9788,
+  "both_modalities": 2000,
+  "both_agreement": 37,
+  "both_conflict": 1963,
+  "examples": [
+    {
+      "event_id": "event_000001",
+      "modalities_present": "[\"audio\", \"image\"]",
+      "verdict": "known",
+      "species": "001.Black_footed_Albatross",
+      "conflict_flag": false,
+      "confidence": 0.8592,
+      "priority_score": 0.3308,
+      "explanation": "Verdict=known (votes: known=1.72; conflict=no [class:aves]); dominant=audio (conf=0.97, qual=0.68 vs image conf=0.75, qual=0.93); novelty=0.27 (knn=0.27, maha=0.08, energy=0.54, msp=0.01); closest_taxon=chirping_birds (class=Aves); priority=0.33 [novelty=0.27, coherence=0.00, recurrence=0.33, eco_anomaly=0.62, quality=0.81, artefact_penalty=0.00]."
+    },
+    {
+      "event_id": "event_000254",
+      "modalities_present": "[\"audio\", \"image\"]",
+      "verdict": "possible_novel",
+      "species": null,
+      "conflict_flag": false,
+      "confidence": 0.6369,
+      "priority_score": 0.4634,
+      "explanation": "Verdict=possible_novel (votes: possible_novel=1.27; conflict=no [class:aves]); dominant=image (conf=0.72, qual=0.93 vs audio conf=0.56, qual=1.00); novelty=0.78 (knn=0.70, maha=0.84, energy=0.48, msp=0.88); closest_taxon=008.Rhinoceros_Auklet (class=Aves, order=Charadriiformes, family=Alcidae, genus=Cerorhinca); priority=0.46 [novelty=0.78, coherence=0.00, recurrence=0.33, eco_anomaly=0.50, quality=0.96, artefact_penalty=0.00]."
+    },
+    {
+      "event_id": "event_000005",
+      "modalities_present": "[\"audio\", \"image\"]",
+      "verdict": "possible_novel",
+      "species": null,
+      "conflict_flag": true,
+      "confidence": 0.3316,
+      "priority_score": 0.426,
+      "explanation": "Verdict=possible_novel (votes: possible_novel=0.68, noise=0.15; conflict=yes [single_or_non_bio]); dominant=image (conf=0.68, qual=0.98 vs audio conf=0.15, qual=0.72); novelty=0.69 (knn=0.84, maha=0.75, energy=0.69, msp=0.76); closest_taxon=001.Black_footed_Albatross (class=Aves, order=Procellariiformes, family=Diomedeidae, genus=Phoebastria); priority=0.43 [novelty=0.69, coherence=0.00, recurrence=0.33, eco_anomaly=0.50, quality=0.85, artefact_penalty=0.00]."
+    },
+    {
+      "event_id": "event_002000",
+      "modalities_present": "[\"image\"]",
+      "verdict": "known",
+      "species": "036.Northern_Flicker",
+      "conflict_flag": false,
+      "confidence": 0.8179,
+      "priority_score": 0.3211,
+      "explanation": "Verdict=known (votes: known=0.82; conflict=no [single_or_non_bio]); dominant=image (single modality, 0.9x conf=0.91, qual=0.98); novelty=0.09 (knn=0.13, maha=0.07, energy=0.22, msp=0.00); closest_taxon=036.Northern_Flicker (class=Aves, order=Piciformes, family=Picidae, genus=Colaptes); priority=0.32 [novelty=0.09, coherence=0.00, recurrence=0.33, eco_anomaly=0.68, quality=0.98, artefact_penalty=0.00]."
+    }
+  ]
+}

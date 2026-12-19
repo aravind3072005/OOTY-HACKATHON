@@ -1,0 +1,54 @@
+{
+  "dataset": "CUB-200-2011",
+  "taxonomy_source": "iNaturalist taxonomy API + BioCLIP zero-shot",
+  "test_unknown_all": {
+    "count": 1486,
+    "ranks": {
+      "class": {
+        "correct": 1482,
+        "evaluated": 1486,
+        "recovery_rate": 0.9973082099596231
+      },
+      "family": {
+        "correct": 1176,
+        "evaluated": 1486,
+        "recovery_rate": 0.7913862718707941
+      },
+      "genus": {
+        "correct": 360,
+        "evaluated": 1486,
+        "recovery_rate": 0.24226110363391656
+      },
+      "order": {
+        "correct": 1436,
+        "evaluated": 1486,
+        "recovery_rate": 0.9663526244952894
+      }
+    }
+  },
+  "test_unknown_possible_novel": {
+    "count": 227,
+    "ranks": {
+      "class": {
+        "correct": 223,
+        "evaluated": 227,
+        "recovery_rate": 0.9823788546255506
+      },
+      "family": {
+        "correct": 119,
+        "evaluated": 227,
+        "recovery_rate": 0.5242290748898678
+      },
+      "genus": {
+        "correct": 35,
+        "evaluated": 227,
+        "recovery_rate": 0.15418502202643172
+      },
+      "order": {
+        "correct": 199,
+        "evaluated": 227,
+        "recovery_rate": 0.8766519823788547
+      }
+    }
+  }
+}

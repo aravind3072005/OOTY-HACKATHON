@@ -1,0 +1,16 @@
+{
+  "count": 100,
+  "max_empty_scene_prob": 0.023354211822152138,
+  "mean_empty_scene_prob": 0.0014155434265893517,
+  "mean_quality": 0.38647433055609476,
+  "min_empty_scene_prob": 6.519457542708551e-07,
+  "noise_rate": 0.0,
+  "noise_threshold": 0.5,
+  "quality_threshold": 0.6499857660021002,
+  "verdict_counts": {
+    "ambiguous": 100,
+    "known": 0,
+    "noise": 0,
+    "possible_novel": 0
+  }
+}

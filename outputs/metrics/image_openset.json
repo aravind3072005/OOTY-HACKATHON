@@ -1,0 +1,51 @@
+{
+  "cluster_nmi_test_unknown": 0.9460614970318983,
+  "cluster_purity_test_unknown": 0.9256820319849483,
+  "dataset": "CUB-200-2011",
+  "embedding_backbone": "bioclip",
+  "embedding_model": "imageomics/bioclip",
+  "evaluation_protocol": "Class-disjoint test_known versus test_unknown; held-out dataset labels are not evidence of newly discovered species.",
+  "fpr_at_95_tpr": 0.38687782805429866,
+  "known_accuracy": 0.7352941176470589,
+  "lineage_taxonomy_source": "iNaturalist taxonomy API",
+  "noise_gate_f1": null,
+  "novelty_aupr": 0.8462413083224833,
+  "novelty_auroc": 0.8756138235395617,
+  "open_set_f1": 0.7819602272727273,
+  "open_set_implementation": "shared",
+  "robustness_curves": {
+    "blur": [],
+    "darkening_noise": [],
+    "occlusion": [],
+    "reason": "Synthetic image degradation evaluation was skipped by request.",
+    "status": "not_run"
+  },
+  "species_head": "scikit-learn LogisticRegression with validation temperature scaling",
+  "synthetic_metadata_fields": [
+    "event_id",
+    "habitat",
+    "recorder_id",
+    "site",
+    "timestamp"
+  ],
+  "taxon_suggestion_model": "imageomics/bioclip zero-shot",
+  "test_known_count": 1326,
+  "test_unknown_count": 1486,
+  "unknown_recall": 0.7409152086137282,
+  "unknown_recall_possible_novel": 0.7409152086137282,
+  "unknown_recall_possible_novel_or_ambiguous": 0.8149394347240915,
+  "verdict_confusion": {
+    "test_known": {
+      "ambiguous": 92,
+      "known": 1005,
+      "noise": 0,
+      "possible_novel": 229
+    },
+    "test_unknown": {
+      "ambiguous": 110,
+      "known": 275,
+      "noise": 0,
+      "possible_novel": 1101
+    }
+  }
+}
