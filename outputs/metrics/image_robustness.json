@@ -8,61 +8,79 @@
     "blur": [
       {
         "severity": 0.0,
-        "novelty_auroc": 0.8262016612200436,
-        "known_accuracy": 0.9131944444444444,
-        "sample_count": 1000
+        "novelty_auroc": 0.8185142857142857,
+        "known_accuracy": 0.9028571428571428,
+        "ambiguous_share": 0.005,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 200
       },
       {
         "severity": 0.5,
-        "novelty_auroc": 0.5927202478213508,
-        "known_accuracy": 0.7453703703703703,
-        "sample_count": 1000
+        "novelty_auroc": 0.5714285714285714,
+        "known_accuracy": 0.0,
+        "ambiguous_share": 1.0,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 200
       },
       {
         "severity": 1.0,
-        "novelty_auroc": 0.5297947303921569,
-        "known_accuracy": 0.3506944444444444,
-        "sample_count": 1000
+        "novelty_auroc": 0.4448,
+        "known_accuracy": 0.0,
+        "ambiguous_share": 1.0,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 200
       }
     ],
     "occlusion": [
       {
         "severity": 0.0,
-        "novelty_auroc": 0.8262016612200436,
-        "known_accuracy": 0.9131944444444444,
-        "sample_count": 1000
+        "novelty_auroc": 0.8185142857142857,
+        "known_accuracy": 0.9028571428571428,
+        "ambiguous_share": 0.005,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 200
       },
       {
         "severity": 0.5,
-        "novelty_auroc": 0.5558449074074074,
-        "known_accuracy": 0.4895833333333333,
-        "sample_count": 1000
+        "novelty_auroc": 0.5158857142857143,
+        "known_accuracy": 0.5142857142857142,
+        "ambiguous_share": 0.01,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 200
       },
       {
         "severity": 1.0,
-        "novelty_auroc": 0.5375391476034859,
-        "known_accuracy": 0.08101851851851852,
-        "sample_count": 1000
+        "novelty_auroc": 0.5290285714285714,
+        "known_accuracy": 0.10857142857142857,
+        "ambiguous_share": 0.045,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 200
       }
     ],
     "darkening_noise": [
       {
         "severity": 0.0,
-        "novelty_auroc": 0.8262016612200436,
-        "known_accuracy": 0.9131944444444444,
-        "sample_count": 1000
+        "novelty_auroc": 0.8185142857142857,
+        "known_accuracy": 0.9028571428571428,
+        "ambiguous_share": 0.005,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 200
       },
       {
         "severity": 0.5,
-        "novelty_auroc": 0.6713728894335512,
-        "known_accuracy": 0.8449074074074074,
-        "sample_count": 1000
+        "novelty_auroc": 0.6377142857142858,
+        "known_accuracy": 0.8171428571428572,
+        "ambiguous_share": 0.0,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 200
       },
       {
         "severity": 1.0,
-        "novelty_auroc": 0.5381135961328977,
-        "known_accuracy": 0.056712962962962965,
-        "sample_count": 1000
+        "novelty_auroc": 0.4953142857142857,
+        "known_accuracy": 0.045714285714285714,
+        "ambiguous_share": 0.0,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 200
       }
     ]
   }

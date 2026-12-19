@@ -1,17 +1,17 @@
 {
-  "cluster_nmi_test_unknown": 0.9104866592413535,
-  "cluster_purity_test_unknown": 0.8488888888888889,
+  "cluster_nmi_test_unknown": 0.910298104392475,
+  "cluster_purity_test_unknown": 0.847926267281106,
   "dataset": "CUB-200-2011",
   "embedding_backbone": "bioclip",
   "embedding_model": "imageomics/bioclip",
   "evaluation_protocol": "Class-disjoint test_known versus test_unknown; held-out dataset labels are not evidence of newly discovered species.",
   "fpr_at_95_tpr": 0.5030165912518854,
-  "known_accuracy": 0.8951734539969834,
+  "known_accuracy": 0.8717948717948718,
   "lineage_taxonomy_source": "iNaturalist taxonomy API",
   "noise_gate_f1": null,
   "novelty_aupr": 0.7960065107652754,
   "novelty_auroc": 0.8261455840230285,
-  "open_set_f1": 0.25854214123006836,
+  "open_set_f1": 0.25485714285714284,
   "open_set_implementation": "shared",
   "robustness_curves": {
     "blur": [],
@@ -31,21 +31,21 @@
   "taxon_suggestion_model": "imageomics/bioclip zero-shot",
   "test_known_count": 1326,
   "test_unknown_count": 1486,
-  "unknown_recall": 0.15275908479138628,
-  "unknown_recall_possible_novel": 0.15275908479138628,
-  "unknown_recall_possible_novel_or_ambiguous": 0.15275908479138628,
+  "unknown_recall": 0.1500672947510094,
+  "unknown_recall_possible_novel": 0.1500672947510094,
+  "unknown_recall_possible_novel_or_ambiguous": 0.16689098250336473,
   "verdict_confusion": {
     "test_known": {
-      "ambiguous": 0,
-      "known": 1283,
+      "ambiguous": 35,
+      "known": 1250,
       "noise": 0,
-      "possible_novel": 43
+      "possible_novel": 41
     },
     "test_unknown": {
-      "ambiguous": 0,
-      "known": 1259,
+      "ambiguous": 25,
+      "known": 1238,
       "noise": 0,
-      "possible_novel": 227
+      "possible_novel": 223
     }
   }
 }

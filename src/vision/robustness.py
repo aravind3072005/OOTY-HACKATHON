@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from src.vision.embeddings import create_image_encoder
+from src.vision.quality import image_quality_from_pil
 
 
 def _degrade(image: Image.Image, kind: str, severity: float, seed: int) -> Image.Image:
@@ -99,6 +100,10 @@ def evaluate_synthetic_robustness(
     classifier = bundle["classifier"]
     open_set = bundle["open_set"]
     temperature = float(bundle["temperature"])
+    head_info = dict(bundle.get("head_info", {}))
+    quality_threshold = float(
+        head_info.get("quality_threshold", getattr(open_set, "quality_threshold", 0.35))
+    )
     sample = _balanced_sample([
         row for row in rows
         if row.get("split") in {"test_known", "test_unknown"}
@@ -116,14 +121,19 @@ def evaluate_synthetic_robustness(
                 curve.append(dict(baseline_point))
                 continue
             variants: List[Image.Image] = []
+            qualities: List[float] = []
             for row in sample:
                 with Image.open(row["path"]) as image:
-                    variants.append(_degrade(
+                    degraded = _degrade(
                         image,
                         kind,
                         severity,
                         seed + severity_index * 1009 + sum(ord(ch) for ch in str(row["obs_id"])),
-                    ))
+                    )
+                    variants.append(degraded)
+                    qualities.append(image_quality_from_pil(degraded)[0])
+            qualities_arr = np.asarray(qualities, dtype=float)
+            ambiguous_mask = qualities_arr < quality_threshold
             chunks = [
                 encoder(variants[start:start + batch_size])
                 for start in range(0, len(variants), batch_size)
@@ -141,7 +151,7 @@ def evaluate_synthetic_robustness(
             predicted_classes = np.asarray(bundle["class_names"])[predicted_indices]
             true_unknown = np.asarray([row.get("split") == "test_unknown" for row in sample], dtype=int)
             unknown_known_accuracy = [
-                predicted_classes[i] == str(row.get("label"))
+                (not ambiguous_mask[i]) and (predicted_classes[i] == str(row.get("label")))
                 for i, row in enumerate(sample) if row.get("split") == "test_known"
             ]
             auroc = None
@@ -151,6 +161,8 @@ def evaluate_synthetic_robustness(
                 "severity": float(severity),
                 "novelty_auroc": auroc,
                 "known_accuracy": float(np.mean(unknown_known_accuracy)) if unknown_known_accuracy else None,
+                "ambiguous_share": float(np.mean(ambiguous_mask)),
+                "quality_threshold": quality_threshold,
                 "sample_count": len(sample),
             }
             if float(severity) == 0.0:
