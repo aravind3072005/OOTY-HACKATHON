@@ -17,6 +17,8 @@ def _degrade(image: Image.Image, kind: str, severity: float, seed: int) -> Image
     """Apply one reproducible synthetic camera-trap degradation."""
     severity = float(np.clip(severity, 0.0, 1.0))
     result = image.convert("RGB")
+    if severity == 0.0:
+        return result
     if kind == "blur":
         return result.filter(ImageFilter.GaussianBlur(radius=severity * 8.0))
     if kind == "occlusion":
@@ -84,6 +86,7 @@ def evaluate_synthetic_robustness(
     max_samples: int = 200,
     batch_size: int = 16,
     seed: int = 42,
+    dataset_name: str = "unspecified input dataset",
 ) -> Dict[str, Any]:
     """Re-embed held-out known/unknown images after controlled degradations."""
     try:
@@ -148,7 +151,14 @@ def evaluate_synthetic_robustness(
     output_dir.mkdir(parents=True, exist_ok=True)
     json_path = output_dir / "image_robustness.json"
     with json_path.open("w", encoding="utf-8") as stream:
-        json.dump({"backbone": backbone, "seed": seed, "curves": results}, stream, indent=2)
+        json.dump({
+            "evaluation_type": "synthetic_image_degradations",
+            "interpretation": "Diagnostic robustness only; not natural-image field performance.",
+            "source_dataset": dataset_name,
+            "backbone": backbone,
+            "seed": seed,
+            "curves": results,
+        }, stream, indent=2)
     _write_plot(results, output_dir / "image_robustness.png")
     return {"json": str(json_path), "plot": str(output_dir / "image_robustness.png"), "curves": results}
 

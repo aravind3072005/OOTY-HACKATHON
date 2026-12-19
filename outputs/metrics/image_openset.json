@@ -1,0 +1,35 @@
+{
+  "cluster_nmi_test_unknown": 0.8854918625589929,
+  "cluster_purity_test_unknown": 0.7870967741935484,
+  "dataset": "Caltech-UCSD Birds-200-2011 (CUB-200-2011)",
+  "embedding_backbone": "bioclip",
+  "embedding_model": "imageomics/bioclip",
+  "evaluation_protocol": "Class-disjoint test_known versus test_unknown; held-out dataset labels are not evidence of newly discovered species.",
+  "fpr_at_95_tpr": 0.5422322775263951,
+  "known_accuracy": 0.889894419306184,
+  "lineage_taxonomy_source": "iNaturalist taxonomy API",
+  "noise_gate_f1": null,
+  "novelty_aupr": 0.754407529364473,
+  "novelty_auroc": 0.793678657921394,
+  "open_set_f1": 0.19199057714958775,
+  "open_set_implementation": "knn_stub",
+  "robustness_curves": {
+    "blur": [],
+    "darkening_noise": [],
+    "occlusion": [],
+    "reason": "Synthetic image degradation evaluation was skipped by request.",
+    "status": "not_run"
+  },
+  "species_head": "scikit-learn LogisticRegression with validation temperature scaling",
+  "synthetic_metadata_fields": [
+    "event_id",
+    "habitat",
+    "recorder_id",
+    "site",
+    "timestamp"
+  ],
+  "taxon_suggestion_model": "imageomics/bioclip zero-shot",
+  "test_known_count": 1326,
+  "test_unknown_count": 1486,
+  "unknown_recall": 0.10969044414535666
+}

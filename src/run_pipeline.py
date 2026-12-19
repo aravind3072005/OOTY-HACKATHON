@@ -17,6 +17,7 @@ from src.vision.loader import MANIFEST_COLUMNS, build_image_manifest, save_split
 from src.vision.quality import add_quality_scores
 from src.vision.robustness import evaluate_synthetic_robustness
 from src.vision.species_head import load_known_classes, predict_images
+from src.vision.taxonomy import resolve_taxonomy
 
 PREDICTION_COLUMNS = (
     "obs_id", "modality", "verdict", "confidence", "top1_species", "top1_prob",
@@ -86,11 +87,58 @@ def _attach_audio_metadata(
     result = []
     for prediction in predictions:
         metadata = by_id.get(str(prediction.get("obs_id")), {})
-        combined = {**metadata, **prediction}
-        if not combined.get("event_id") and combined.get("obs_id"):
-            combined["event_id"] = f"audio_event_{combined['obs_id']}"
+        combined = dict(metadata)
+        combined.update({
+            key: value for key, value in prediction.items()
+            if not _is_missing_metadata(value)
+        })
         result.append(combined)
     return result
+
+
+def _is_missing_metadata(value: Any) -> bool:
+    """Treat nulls and parquet-produced floating NaNs consistently as missing."""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value
+    return isinstance(value, (float, np.floating)) and bool(np.isnan(value))
+
+
+def _apply_shared_fake_metadata(
+    image_rows: List[Dict[str, Any]],
+    audio_rows: List[Dict[str, Any]],
+    seed: int,
+) -> List[str]:
+    """Fill absent context fields with Laptop 1's shared, explicitly synthetic helper."""
+    if not image_rows and not audio_rows:
+        return []
+    from src.common.fake_metadata import make_fake_metadata
+
+    fake_audio, fake_image = make_fake_metadata(
+        n_audio=len(audio_rows), n_image=len(image_rows), seed=seed
+    )
+    fake_rows = {
+        "audio": fake_audio.to_dict(orient="records"),
+        "image": fake_image.to_dict(orient="records"),
+    }
+    if len(fake_rows["audio"]) != len(audio_rows) or len(fake_rows["image"]) != len(image_rows):
+        raise RuntimeError("Shared fake-metadata helper returned mismatched row counts.")
+    generated_fields: set[str] = set()
+    has_existing_event_ids = any(
+        not _is_missing_metadata(row.get("event_id"))
+        for row in image_rows + audio_rows
+    )
+    for modality, rows in (("audio", audio_rows), ("image", image_rows)):
+        for row, fake in zip(rows, fake_rows[modality]):
+            for field in ("site", "recorder_id", "timestamp", "habitat"):
+                if _is_missing_metadata(row.get(field)):
+                    row[field] = fake[field]
+                    generated_fields.add(field)
+            if not has_existing_event_ids and _is_missing_metadata(row.get("event_id")):
+                row["event_id"] = fake["event_id"]
+                generated_fields.add("event_id")
+    return sorted(generated_fields)
 
 
 def _write_image_metrics(
@@ -99,6 +147,10 @@ def _write_image_metrics(
     cluster_metrics: Dict[str, Any],
     path: Path,
     robustness: Optional[Dict[str, Any]] = None,
+    dataset_name: str = "unspecified input dataset",
+    backbone: str = "bioclip",
+    synthetic_metadata_fields: Optional[List[str]] = None,
+    head_info: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Report held-out novelty and known-species metrics without hiding missing classes."""
     by_id = {str(row["obs_id"]): row for row in predictions}
@@ -123,9 +175,25 @@ def _write_image_metrics(
         "cluster_nmi_test_unknown": cluster_metrics.get("cluster_nmi"),
         "test_known_count": len(known),
         "test_unknown_count": len(unknown),
+        "dataset": dataset_name,
+        "evaluation_protocol": (
+            "Class-disjoint test_known versus test_unknown; held-out dataset labels are "
+            "not evidence of newly discovered species."
+        ),
+        "embedding_backbone": backbone,
+        "embedding_model": (
+            "imageomics/bioclip" if backbone == "bioclip" else "facebook/dinov2-base"
+        ),
+        "taxon_suggestion_model": "imageomics/bioclip zero-shot",
+        "lineage_taxonomy_source": "iNaturalist taxonomy API",
+        "species_head": "scikit-learn LogisticRegression with validation temperature scaling",
+        "open_set_implementation": (head_info or {}).get("open_set_implementation"),
+        "synthetic_metadata_fields": synthetic_metadata_fields or [],
         "robustness_curves": (
             {
                 "status": "complete",
+                "evaluation_type": "synthetic_image_degradations",
+                "interpretation": "Diagnostic robustness only; not natural-image field performance.",
                 "blur": robustness["curves"]["blur"],
                 "occlusion": robustness["curves"]["occlusion"],
                 "darkening_noise": robustness["curves"]["darkening_noise"],
@@ -205,6 +273,10 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
     image_predictions: List[Dict[str, Any]] = []
     image_embeddings: Optional[np.ndarray] = None
     model_path = Path(args.model_path) if args.model_path else data_dir / "models" / "image_species_head.joblib"
+    audio_predictions, audio_manifest = _load_audio_inputs(
+        Path(args.audio_predictions) if args.audio_predictions else None,
+        Path(args.audio_manifest) if args.audio_manifest else None,
+    )
 
     if _image_files(input_dir):
         image_rows, split_definition = build_image_manifest(
@@ -215,30 +287,56 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
             unknown_class_fraction=args.unknown_class_fraction,
         )
         add_quality_scores(image_rows)
+        candidate_labels = (
+            load_known_classes(model_path)
+            if args.mode == "unlabeled"
+            else split_definition["class_split_summary"]["known_classes"]
+        )
+    else:
+        candidate_labels = []
+
+    audio_metadata_rows = audio_manifest if audio_manifest else audio_predictions
+    synthetic_metadata_fields = _apply_shared_fake_metadata(
+        image_rows, audio_metadata_rows, args.seed
+    )
+    if audio_manifest:
+        audio_predictions = _attach_audio_metadata(audio_predictions, audio_manifest)
+
+    if image_rows:
         _write_parquet(
             [{key: row.get(key) for key in MANIFEST_COLUMNS} for row in image_rows],
             data_dir / "processed" / "image_manifest.parquet",
             MANIFEST_COLUMNS,
         )
         save_split_definition(data_dir / "splits" / "image_splits.json", split_definition)
-        candidate_labels = (
-            load_known_classes(model_path)
-            if args.mode == "unlabeled"
-            else split_definition["class_split_summary"]["known_classes"]
-        )
-        image_embeddings, taxonomy = embed_images(
+        taxonomy_csv_path = Path(args.taxonomy_csv) if args.taxonomy_csv else None
+        taxonomy_cache_path = data_dir / "processed" / "image_taxonomy.csv"
+        image_embeddings, taxonomy_predictions = embed_images(
             image_rows,
             data_dir / "embeddings" / "image" / f"{args.backbone}.npz",
             backbone=args.backbone,
             batch_size=args.batch_size,
-            taxonomy_csv=Path(args.taxonomy_csv) if args.taxonomy_csv else None,
+            taxonomy_csv=taxonomy_csv_path,
+            taxonomy_cache_path=taxonomy_cache_path,
             candidate_labels=candidate_labels,
         )
+        taxonomy_rows = resolve_taxonomy(
+            candidate_labels,
+            cache_path=taxonomy_cache_path,
+            taxonomy_csv=taxonomy_csv_path,
+        )
+        taxonomy_by_label = {
+            str(row["label"]): {
+                rank: row.get(rank) for rank in ("class", "order", "family", "genus")
+            }
+            for row in taxonomy_rows
+        }
         image_predictions, head_info = predict_images(
             image_rows,
             image_embeddings,
-            taxonomy,
+            taxonomy_predictions,
             backbone=args.backbone,
+            taxonomy_by_label=taxonomy_by_label,
             model_path=model_path,
         )
         _write_parquet(
@@ -247,17 +345,18 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
     else:
         head_info = None
 
-    audio_predictions, audio_manifest = _load_audio_inputs(
-        Path(args.audio_predictions) if args.audio_predictions else None,
-        Path(args.audio_manifest) if args.audio_manifest else None,
-    )
     if not image_predictions and not audio_predictions:
         raise ValueError(
             "No supported images or precomputed audio predictions were found. "
             "Audio model execution requires Laptop 1's implementation."
         )
 
-    all_predictions = image_predictions + audio_predictions
+    metadata_rows = image_rows + audio_manifest
+    metadata_by_id = {str(row["obs_id"]): row for row in metadata_rows}
+    all_predictions = [
+        {**metadata_by_id.get(str(row.get("obs_id")), {}), **row}
+        for row in image_predictions + audio_predictions
+    ]
     embedding_maps: Dict[str, Dict[str, np.ndarray]] = {}
     if image_embeddings is not None:
         embedding_maps["image"] = {
@@ -282,15 +381,10 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
     )
     _write_parquet(clusters, output_dir / "clusters.parquet", CLUSTER_COLUMNS)
 
-    metadata_by_id = {str(row["obs_id"]): row for row in image_rows + audio_manifest}
-    enriched = []
-    for prediction in all_predictions:
-        metadata = metadata_by_id.get(str(prediction.get("obs_id")), {})
-        enriched.append({**metadata, **prediction})
     fused = fuse_events(
-        enriched,
+        all_predictions,
         train_metadata=[
-            row for row in image_rows + audio_manifest
+            row for row in metadata_rows
             if row.get("split") in (None, "train")
         ],
         cluster_by_obs=cluster_by_obs,
@@ -306,6 +400,7 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
             max_samples=args.robustness_max_samples,
             batch_size=args.batch_size,
             seed=args.seed,
+            dataset_name=args.dataset_name or input_dir.name,
         )
     metrics = _write_image_metrics(
         image_rows,
@@ -313,6 +408,10 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
         cluster_metrics,
         output_dir / "metrics" / "image_openset.json",
         robustness=robustness,
+        dataset_name=args.dataset_name or input_dir.name,
+        backbone=args.backbone,
+        synthetic_metadata_fields=synthetic_metadata_fields,
+        head_info=head_info,
     ) if image_rows and args.mode == "labeled" else None
     summary = {
         "image_observations": len(image_rows),
@@ -323,9 +422,11 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
         "metrics": metrics,
         "limitations": [
             "Raw audio loading and inference are delegated to Laptop 1.",
-            "Fake image event IDs are independent of audio; provide event_id in the metadata CSV to link modalities.",
+            "Context fields supplied by src.common.fake_metadata are synthetic and are not field evidence.",
+            "Observations without shared event_id are not included in event-level fusion.",
             *(["Synthetic robustness curves were skipped by request."] if args.skip_robustness else []),
         ],
+        "synthetic_metadata_fields": synthetic_metadata_fields,
     }
     print(json.dumps(summary, indent=2))
     return summary
@@ -343,9 +444,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--audio_manifest", help="Optional audio manifest parquet for event metadata.")
     parser.add_argument("--audio_embeddings", help="Optional Laptop 1 NPZ with ids and emb arrays.")
     parser.add_argument("--model_path", help="Fitted image head path used for labeled save/unlabeled load.")
+    parser.add_argument("--dataset_name", help="Dataset name recorded with the evaluation metrics.")
     parser.add_argument("--output_dir", default="outputs")
     parser.add_argument("--data_dir", default="data")
-    parser.add_argument("--batch_size", type=int, default=16)
+    parser.add_argument("--batch_size", type=int, default=64)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--unknown_class_fraction", type=float, default=0.25)
     parser.add_argument("--cluster_min_size", type=int, default=5)

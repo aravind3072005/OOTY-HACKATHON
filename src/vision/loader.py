@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import csv
-import hashlib
 import json
 import random
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -46,31 +44,6 @@ def _lookup_metadata(
         or index.get(obs_id.lower())
         or {}
     )
-
-
-def _fake_metadata(relative_path: str, seed: int) -> Dict[str, str]:
-    """Create reproducible stand-in field metadata until real metadata is available."""
-    digest = hashlib.sha1(f"{seed}:{relative_path}".encode("utf-8")).hexdigest()
-    site_number = int(digest[:2], 16) % 8 + 1
-    camera_number = int(digest[2:4], 16) % 12 + 1
-    day_number = int(digest[4:8], 16) % 365
-    minute_of_day = int(digest[8:12], 16) % (24 * 60)
-    timestamp = datetime(2024, 1, 1, tzinfo=timezone.utc) + timedelta(
-        days=day_number, minutes=minute_of_day
-    )
-    site = f"site_{site_number:02d}"
-    # Keep events local in time and site; real event IDs should come from the CSV.
-    event_bucket = minute_of_day // 10
-    event_id = f"img_{site}_{day_number:03d}_{event_bucket:02d}"
-    habitats = ("forest", "grassland", "wetland", "shrubland")
-    habitat = habitats[int(digest[12:14], 16) % len(habitats)]
-    return {
-        "site": site,
-        "recorder_id": f"camera_{camera_number:02d}",
-        "timestamp": timestamp.isoformat(),
-        "habitat": habitat,
-        "event_id": event_id,
-    }
 
 
 def _allocate_splits(
@@ -193,18 +166,17 @@ def build_image_manifest(
         obs_id = f"v_{index:06d}"
         relative_path = relative[path].as_posix()
         csv_row = _lookup_metadata(metadata, relative_path, obs_id)
-        fake = _fake_metadata(relative_path, seed)
         rows.append({
             "obs_id": obs_id,
             "modality": "image",
             "path": str(path),
             "label": labels[path] or None,
             "split": sample_splits.get(path) if mode == "labeled" else None,
-            "site": csv_row.get("site") or fake["site"],
-            "recorder_id": csv_row.get("recorder_id") or csv_row.get("camera_id") or fake["recorder_id"],
-            "timestamp": csv_row.get("timestamp") or fake["timestamp"],
-            "habitat": csv_row.get("habitat") or fake["habitat"],
-            "event_id": csv_row.get("event_id") or fake["event_id"],
+            "site": csv_row.get("site") or None,
+            "recorder_id": csv_row.get("recorder_id") or csv_row.get("camera_id") or None,
+            "timestamp": csv_row.get("timestamp") or None,
+            "habitat": csv_row.get("habitat") or None,
+            "event_id": csv_row.get("event_id") or None,
             "quality": None,
         })
     return rows, {

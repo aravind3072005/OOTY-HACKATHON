@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from importlib import import_module
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -92,11 +93,11 @@ class KNNOpenSetStub:
 
 def _load_shared_model() -> Optional[Any]:
     """Use Laptop 1's implementation if this checkout provides it."""
-    try:
-        from src.openset import OpenSetModel
-    except ImportError:
+    openset = import_module("src.openset")
+    model_class = getattr(openset, "OpenSetModel", None)
+    if model_class is None:
         return None
-    return OpenSetModel()
+    return model_class()
 
 
 def load_known_classes(model_path: Path) -> List[str]:
@@ -124,6 +125,7 @@ def predict_images(
     quality_threshold: float = 0.25,
     noise_threshold: float = 0.8,
     model_path: Optional[Path] = None,
+    taxonomy_by_label: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Fit on train only or load that fitted head for unlabelled observations."""
     try:
@@ -227,6 +229,7 @@ def predict_images(
 
     predictions: List[Dict[str, Any]] = []
     taxonomy_by_id = {item["obs_id"]: item for item in taxonomy_predictions}
+    known_lineages = taxonomy_by_label or {}
     for index, row in enumerate(rows):
         item = taxonomy_by_id[row["obs_id"]]
         probs = class_probabilities[index]
@@ -258,11 +261,19 @@ def predict_images(
             explanation = "The image resembles an empty scene or contains no confident animal detection."
         elif verdict == "ambiguous":
             nearest_species, top1_species = label, None
-            match_level = item.get("lineage_match_level")
+            lineage = known_lineages.get(label, lineage)
+            match_level = next(
+                (rank for rank in ("genus", "family", "order", "class") if lineage.get(rank)),
+                None,
+            )
             explanation = "Image quality is too low for a reliable species or novelty decision."
         else:
             nearest_species, top1_species = label, label
-            match_level = item.get("lineage_match_level")
+            lineage = known_lineages.get(label, lineage)
+            match_level = next(
+                (rank for rank in ("genus", "family", "order", "class") if lineage.get(rank)),
+                None,
+            )
             explanation = f"The known-species head most strongly supports {label}."
         components = {
             name: float(np.asarray(open_scores[name])[index])

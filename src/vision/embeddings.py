@@ -2,40 +2,49 @@
 
 from __future__ import annotations
 
-import csv
+import hashlib
+import json
+import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 from PIL import Image
 
-
-def _taxonomy_rows(path: Optional[Path], labels: Sequence[str]) -> List[Dict[str, Optional[str]]]:
-    """Load provided taxonomy, or keep unknown ranks explicit rather than guessing."""
-    supplied: Dict[str, Dict[str, str]] = {}
-    if path:
-        with Path(path).open("r", encoding="utf-8-sig", newline="") as stream:
-            for row in csv.DictReader(stream):
-                name = (row.get("label") or row.get("species") or row.get("class") or "").strip()
-                if name:
-                    supplied[name] = {key: (value or "").strip() for key, value in row.items()}
-    result = []
-    for label in labels:
-        row = supplied.get(label, {})
-        result.append({
-            "label": label,
-            "class": row.get("class") or None,
-            "order": row.get("order") or None,
-            "family": row.get("family") or None,
-            "genus": row.get("genus") or None,
-        })
-    return result
+from src.vision.taxonomy import resolve_taxonomy
 
 
 def _prompt_label(label: str) -> str:
     """Turn common dataset folder names into readable zero-shot prompt text."""
     readable = label.rsplit(".", 1)[-1].replace("_", " ").replace("-", " ")
     return " ".join(readable.split())
+
+
+def _embedding_cache_key(
+    rows: List[Dict[str, Any]],
+    backbone: str,
+    batch_size: int,
+    taxonomy: Sequence[Dict[str, Any]],
+) -> str:
+    """Tie resumable batches to the exact images and model/taxonomy inputs."""
+    image_inputs = []
+    for row in rows:
+        image_path = Path(row["path"])
+        stat = image_path.stat()
+        image_inputs.append((
+            str(row["obs_id"]),
+            str(image_path.resolve()),
+            stat.st_size,
+            stat.st_mtime_ns,
+        ))
+    payload = json.dumps({
+        "backbone": backbone,
+        "batch_size": batch_size,
+        "model": "imageomics/bioclip",
+        "images": image_inputs,
+        "taxonomy": taxonomy,
+    }, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def _open_clip_backend(device: str) -> Tuple[Any, Any, Any, Any]:
@@ -110,6 +119,7 @@ def embed_images(
     device: Optional[str] = None,
     taxonomy_csv: Optional[Path] = None,
     candidate_labels: Optional[Sequence[str]] = None,
+    taxonomy_cache_path: Optional[Path] = None,
 ) -> Tuple[np.ndarray, List[Dict[str, Any]]]:
     """Embed images in manifest order and attach BioCLIP's nearest taxon suggestion."""
     try:
@@ -122,10 +132,13 @@ def embed_images(
     if batch_size < 1:
         raise ValueError("batch_size must be positive.")
     selected_device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    if selected_device == "cpu":
+        torch.set_num_threads(min(os.cpu_count() or 1, 8))
     labels = sorted(set(candidate_labels or (
         str(row["label"]) for row in rows if row.get("label")
     )))
-    taxonomy = _taxonomy_rows(taxonomy_csv, labels)
+    cache_path = taxonomy_cache_path or Path(output_path).parent / "image_taxonomy.csv"
+    taxonomy = resolve_taxonomy(labels, cache_path=cache_path, taxonomy_csv=taxonomy_csv)
     tax_predictions: List[Dict[str, Any]] = [
         {"obs_id": row["obs_id"], "lineage": {
             "class": None, "order": None, "family": None, "genus": None,
@@ -136,49 +149,79 @@ def embed_images(
     vectors: List[np.ndarray] = []
     if backbone == "bioclip":
         model, preprocess, tokenizer, torch = _open_clip_backend(selected_device)
-        prompts = [f"a camera-trap photograph of {_prompt_label(str(item['label']))}" for item in taxonomy]
+        prompts = [f"a photograph of {_prompt_label(str(item['label']))}" for item in taxonomy]
         prompts.append("an empty scene with no animal visible")
-        with torch.no_grad():
+        target = Path(output_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        cache_root = target.parent / f".{target.stem}_chunks" / _embedding_cache_key(
+            rows, backbone, batch_size, taxonomy
+        )
+        cache_root.mkdir(parents=True, exist_ok=True)
+        with torch.inference_mode():
             text = tokenizer(prompts).to(selected_device)
             text_features = model.encode_text(text).float()
             text_features = text_features / text_features.norm(dim=-1, keepdim=True).clamp_min(1e-12)
             for start in range(0, len(rows), batch_size):
                 batch_rows = rows[start:start + batch_size]
-                images = []
-                for row in batch_rows:
-                    with Image.open(row["path"]) as image:
-                        images.append(preprocess(image.convert("RGB")))
-                pixels = torch.stack(images).to(selected_device)
-                features = model.encode_image(pixels).float()
-                vectors.append(features.cpu().numpy().astype(np.float32, copy=False))
-                image_features = features / features.norm(dim=-1, keepdim=True).clamp_min(1e-12)
-                logits = 100.0 * image_features @ text_features.T
-                probabilities = logits.softmax(dim=-1).cpu().numpy()
-                for offset, probs in enumerate(probabilities):
-                    best = int(np.argmax(probs[:-1])) if taxonomy else -1
-                    if best >= 0:
-                        chosen = taxonomy[best]
-                        lineage = {
-                            "class": chosen["class"], "order": chosen["order"],
-                            "family": chosen["family"], "genus": chosen["genus"],
-                        }
-                        matched = next(
-                            (rank for rank in ("genus", "family", "order", "class")
-                             if lineage[rank]),
-                            None,
+                chunk_path = cache_root / f"{start:08d}.npz"
+                expected_ids = np.asarray([row["obs_id"] for row in batch_rows], dtype=str)
+                if chunk_path.is_file():
+                    with np.load(chunk_path, allow_pickle=False) as chunk:
+                        chunk_ids = chunk["ids"].astype(str)
+                        if not np.array_equal(chunk_ids, expected_ids):
+                            raise RuntimeError(f"Embedding checkpoint IDs do not match: {chunk_path}")
+                        features_np = chunk["emb"].astype(np.float32, copy=True)
+                        batch_predictions = json.loads(str(chunk["tax_predictions"].item()))
+                        if len(batch_predictions) != len(batch_rows):
+                            raise RuntimeError(f"Embedding checkpoint predictions are incomplete: {chunk_path}")
+                else:
+                    images = []
+                    for row in batch_rows:
+                        with Image.open(row["path"]) as image:
+                            images.append(preprocess(image.convert("RGB")))
+                    pixels = torch.stack(images).to(selected_device)
+                    features = model.encode_image(pixels).float()
+                    features_np = features.cpu().numpy().astype(np.float32, copy=False)
+                    image_features = features / features.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+                    logits = 100.0 * image_features @ text_features.T
+                    probabilities = logits.softmax(dim=-1).cpu().numpy()
+                    batch_predictions = []
+                    for offset, probs in enumerate(probabilities):
+                        best = int(np.argmax(probs[:-1])) if taxonomy else -1
+                        if best >= 0:
+                            chosen = taxonomy[best]
+                            lineage = {
+                                "class": chosen["class"], "order": chosen["order"],
+                                "family": chosen["family"], "genus": chosen["genus"],
+                            }
+                            matched = next(
+                                (rank for rank in ("genus", "family", "order", "class")
+                                 if lineage[rank]),
+                                None,
+                            )
+                        else:
+                            lineage, matched = {
+                                "class": None, "order": None, "family": None, "genus": None,
+                            }, None
+                        batch_predictions.append({
+                            "obs_id": batch_rows[offset]["obs_id"],
+                            "lineage": lineage,
+                            "lineage_match_level": matched,
+                            "empty_scene_prob": float(probs[-1]),
+                            "taxon_suggestion": taxonomy[best]["label"] if best >= 0 else None,
+                            "taxon_suggestion_prob": float(probs[best]) if best >= 0 else 0.0,
+                        })
+                    temporary_path = chunk_path.with_suffix(".tmp")
+                    with temporary_path.open("wb") as stream:
+                        np.savez(
+                            stream,
+                            ids=expected_ids,
+                            emb=features_np,
+                            tax_predictions=np.asarray(json.dumps(batch_predictions)),
                         )
-                    else:
-                        lineage, matched = {
-                            "class": None, "order": None, "family": None, "genus": None,
-                        }, None
-                    tax_predictions[start + offset] = {
-                        "obs_id": batch_rows[offset]["obs_id"],
-                        "lineage": lineage,
-                        "lineage_match_level": matched,
-                        "empty_scene_prob": float(probs[-1]),
-                        "taxon_suggestion": taxonomy[best]["label"] if best >= 0 else None,
-                        "taxon_suggestion_prob": float(probs[best]) if best >= 0 else 0.0,
-                    }
+                    os.replace(temporary_path, chunk_path)
+                vectors.append(features_np)
+                tax_predictions[start:start + len(batch_predictions)] = batch_predictions
     elif backbone == "dinov2":
         model, processor, torch = _dinov2_backend(selected_device)
         with torch.no_grad():
@@ -198,7 +241,7 @@ def embed_images(
         # Taxonomic hints still come from BioCLIP, even when DINOv2 supplies
         # the general-purpose vectors used by the species head.
         tax_model, tax_preprocess, tokenizer, torch = _open_clip_backend(selected_device)
-        prompts = [f"a camera-trap photograph of {_prompt_label(str(item['label']))}" for item in taxonomy]
+        prompts = [f"a photograph of {_prompt_label(str(item['label']))}" for item in taxonomy]
         prompts.append("an empty scene with no animal visible")
         with torch.no_grad():
             text = tokenizer(prompts).to(selected_device)
@@ -244,11 +287,14 @@ def embed_images(
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     # Keep raw model vectors in the file; every consumer normalizes its own copy.
-    np.savez_compressed(
-        target,
-        ids=np.asarray([row["obs_id"] for row in rows], dtype=str),
-        emb=embeddings,
-    )
+    temporary_target = target.with_name(target.name + ".tmp")
+    with temporary_target.open("wb") as stream:
+        np.savez(
+            stream,
+            ids=np.asarray([row["obs_id"] for row in rows], dtype=str),
+            emb=embeddings,
+        )
+    os.replace(temporary_target, target)
     return embeddings, tax_predictions
 
 
