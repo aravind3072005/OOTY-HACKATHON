@@ -98,11 +98,29 @@ def _split_class_samples(
     ordered = sorted(paths, key=lambda p: p.as_posix().lower())
     random.Random(seed).shuffle(ordered)
     count = len(ordered)
-    train_end = int(count * 0.70)
-    val_end = train_end + int(count * 0.15)
-    # Small classes still receive a training example whenever one exists.
-    if count and train_end == 0:
-        train_end = 1
+    if count == 0:
+        return {}
+    if count == 1:
+        counts = [1, 0, 0]
+    elif count == 2:
+        counts = [1, 1, 0]
+    else:
+        fractions = (0.70, 0.15, 0.15)
+        exact = [count * fraction for fraction in fractions]
+        counts = [int(value) for value in exact]
+        remainder_order = sorted(
+            range(3), key=lambda index: (exact[index] - counts[index], -index), reverse=True
+        )
+        for index in remainder_order[:count - sum(counts)]:
+            counts[index] += 1
+        # Preserve a validation and test example when class size makes that possible.
+        for index in (1, 2):
+            if counts[index] == 0:
+                donor = max(range(3), key=lambda candidate: counts[candidate])
+                counts[donor] -= 1
+                counts[index] = 1
+    train_end = counts[0]
+    val_end = train_end + counts[1]
     return {
         path: ("train" if i < train_end else "val_known" if i < val_end else "test_known")
         for i, path in enumerate(ordered)
