@@ -9,10 +9,9 @@ import numpy as np
 from PIL import Image
 
 
-def image_quality(path: Path) -> Tuple[float, float, float]:
-    """Return overall quality, blur quality, and exposure quality, each in [0, 1]."""
-    with Image.open(path) as image:
-        gray = np.asarray(image.convert("L").resize((256, 256)), dtype=np.float32)
+def image_quality_from_pil(image: Image.Image) -> Tuple[float, float, float]:
+    """Return overall quality, blur quality, and exposure quality from a PIL image."""
+    gray = np.asarray(image.convert("L").resize((256, 256)), dtype=np.float32)
     center = gray[1:-1, 1:-1]
     laplacian = (
         gray[:-2, 1:-1] + gray[2:, 1:-1] + gray[1:-1, :-2]
@@ -25,6 +24,12 @@ def image_quality(path: Path) -> Tuple[float, float, float]:
     exposure_quality = float(np.clip(1.0 - clipped / 0.35, 0.0, 1.0))
     overall = float(np.clip(0.65 * blur_quality + 0.35 * exposure_quality, 0.0, 1.0))
     return overall, blur_quality, exposure_quality
+
+
+def image_quality(path: Path) -> Tuple[float, float, float]:
+    """Return overall quality, blur quality, and exposure quality, each in [0, 1]."""
+    with Image.open(path) as image:
+        return image_quality_from_pil(image)
 
 
 def add_quality_scores(rows: list) -> None:

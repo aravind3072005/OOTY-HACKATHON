@@ -49,14 +49,32 @@ def _serialize(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True)
 
 
+def calibrate_quality_and_noise_thresholds(
+    val_quality: np.ndarray,
+    val_noise: np.ndarray,
+) -> Tuple[float, float]:
+    """Choose quality and empty-scene cutoffs from validation observations only."""
+    q_cutoff = (
+        float(np.clip(np.quantile(val_quality, 0.02), 0.25, 0.65))
+        if len(val_quality) > 0
+        else 0.35
+    )
+    n_cutoff = (
+        float(np.clip(max(float(np.quantile(val_noise, 0.995)) * 2.0, 0.50), 0.50, 0.85))
+        if len(val_noise) > 0
+        else 0.50
+    )
+    return q_cutoff, n_cutoff
+
+
 def predict_images(
     rows: List[Dict[str, Any]],
     embeddings: np.ndarray,
     taxonomy_predictions: List[Dict[str, Any]],
     backbone: str = "bioclip",
     top_k: int = 5,
-    quality_threshold: float = 0.25,
-    noise_threshold: float = 0.8,
+    quality_threshold: Optional[float] = None,
+    noise_threshold: Optional[float] = None,
     model_path: Optional[Path] = None,
     taxonomy_by_label: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
@@ -96,6 +114,8 @@ def predict_images(
             )
         if normalized.shape[1] != int(classifier.n_features_in_):
             raise ValueError("Inference embedding dimension does not match the saved species head.")
+        quality_threshold = float(head_info.get("quality_threshold", getattr(model, "quality_threshold", 0.35)))
+        noise_threshold = float(head_info.get("noise_threshold", getattr(model, "noise_threshold", 0.50)))
     else:
         if not train_idx:
             raise ValueError("Labeled mode needs training observations; use class folders or a label CSV.")
@@ -118,6 +138,14 @@ def predict_images(
             )
             if val_idx else 1.0
         )
+        val_all_idx = val_idx + unknown_val_idx
+        val_q = np.asarray([float(rows[i].get("quality") or 0.0) for i in val_all_idx])
+        val_n = np.asarray([float(taxonomy_predictions[i].get("empty_scene_prob") or 0.0) for i in val_all_idx])
+        auto_q, auto_n = calibrate_quality_and_noise_thresholds(val_q, val_n)
+        if quality_threshold is None:
+            quality_threshold = auto_q
+        if noise_threshold is None:
+            noise_threshold = auto_n
         model = OpenSetModel(
             noise_threshold=noise_threshold,
             quality_threshold=quality_threshold,
@@ -127,6 +155,8 @@ def predict_images(
             "temperature": temperature,
             "known_classes": [str(label) for label in class_names],
             "open_set_implementation": "shared",
+            "quality_threshold": float(quality_threshold),
+            "noise_threshold": float(noise_threshold),
             "train_observations": len(train_idx),
             "val_known_observations": len(val_idx),
             "val_unknown_observations": len(unknown_val_idx),
