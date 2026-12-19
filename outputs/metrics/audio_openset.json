@@ -1,60 +1,174 @@
 {
-  "novelty_auroc": 0.7651821862348178,
-  "novelty_aupr": 0.5660109261518861,
-  "fpr_at_95_tpr": 0.34615384615384615,
+  "novelty_auroc": 1.0,
+  "novelty_aupr": 1.0,
+  "fpr_at_95_tpr": 0.0,
   "unknown_recall": 1.0,
-  "known_accuracy": 0.9615384615384616,
-  "open_set_F1": 0.36619718309859156,
-  "noise_gate_F1": 0.6666666666666666,
+  "known_accuracy": 0.9074074074074074,
+  "open_set_F1": 0.9676419965576593,
+  "noise_gate_F1": 0.9867256637168141,
   "cluster_purity": 1.0,
-  "cluster_nmi": 0.7780363445294057,
-  "lower_threshold": 0.8365428590326398,
-  "upper_threshold": 0.8565428590326398,
-  "robustness_curves": {
-    "snr_curve_mean_novelty": {
-      "20": 0.4535399657898134,
-      "10": 0.45175801002176813,
-      "5": 0.45245666330320433,
-      "0": 0.4445012695228039
-    },
-    "overlap_curve_mean_novelty": {
-      "one_call": 0.45390300733093547,
-      "two_calls": 0.5739030073309355
+  "cluster_nmi": 0.0,
+  "lower_threshold": 0.7038711855109718,
+  "upper_threshold": 0.7038711855109718,
+  "noise_gate_threshold": 0.7489814758300781,
+  "noise_gate_validation_F1": 0.9956140350877193,
+  "dataset": {
+    "sources": [
+      "ESC-50"
+    ],
+    "esc50": true,
+    "xeno_canto": false,
+    "real_audio": true,
+    "synthetic_audio": false,
+    "synthetic_metadata": true,
+    "test_samples": 94,
+    "test_species": 10,
+    "split_class_counts": {
+      "train": {
+        "chirping_birds": 28,
+        "cow": 28,
+        "crickets": 28,
+        "crow": 28,
+        "dog": 28,
+        "insects": 28,
+        "noise": 1064,
+        "pig": 28,
+        "rooster": 28,
+        "sheep": 28
+      },
+      "val_known": {
+        "chirping_birds": 6,
+        "cow": 6,
+        "crickets": 6,
+        "crow": 6,
+        "dog": 6,
+        "insects": 6,
+        "noise": 228,
+        "pig": 6,
+        "rooster": 6,
+        "sheep": 6
+      },
+      "val_unknown": {
+        "frog": 40,
+        "hen": 40
+      },
+      "test_known": {
+        "chirping_birds": 6,
+        "cow": 6,
+        "crickets": 6,
+        "crow": 6,
+        "dog": 6,
+        "insects": 6,
+        "noise": 228,
+        "pig": 6,
+        "rooster": 6,
+        "sheep": 6
+      },
+      "test_unknown": {
+        "cat": 40
+      }
+
     }
+  },
+  "embedding_model": "PANNs CNN14 (panns-inference)",
+  "open_set_representation": "PANNs CNN14 embeddings",
+  "representation_selection": "validation novelty AUROC",
+  "validation_novelty_auroc": {
+    "panns": 0.913425925925926,
+    "supcon": 0.9055555555555556
   },
   "ablation": {
     "table": [
       {
         "score": "knn",
         "with_contrastive": false,
-        "novelty_auroc": 0.9078947368421052
+        "novelty_auroc": 0.9995370370370371
       },
       {
         "score": "maha",
         "with_contrastive": false,
-        "novelty_auroc": 0.8727226720647773
+        "novelty_auroc": 0.9962962962962963
       },
       {
         "score": "energy",
         "with_contrastive": false,
-        "novelty_auroc": 0.16852226720647778
+        "novelty_auroc": 0.9800925925925926
       },
       {
         "score": "msp",
         "with_contrastive": false,
-        "novelty_auroc": 0.8314777327935223
+        "novelty_auroc": 0.9430555555555555
       },
       {
         "score": "combined",
         "with_contrastive": false,
-        "novelty_auroc": 0.7651821862348178
+        "novelty_auroc": 1.0
+      },
+      {
+        "score": "knn",
+        "with_contrastive": true,
+        "novelty_auroc": 0.9703703703703704
+      },
+      {
+        "score": "maha",
+        "with_contrastive": true,
+        "novelty_auroc": 0.9643518518518518
+      },
+      {
+        "score": "energy",
+        "with_contrastive": true,
+        "novelty_auroc": 0.9800925925925926
+      },
+      {
+        "score": "msp",
+        "with_contrastive": true,
+        "novelty_auroc": 0.9430555555555555
       },
       {
         "score": "combined",
         "with_contrastive": true,
-        "novelty_auroc": 0.8335020242914979
+        "novelty_auroc": 0.9712962962962963
       }
     ],
-    "better": "contrastive"
+    "selection_is_test_independent": true
+  },
+  "synthetic_augmentation_stress": {
+    "source_audio": "real test_known/test_unknown and test-split ESC-50 noise",
+    "headline_metrics_include_augmentation": false,
+    "snr_db": {
+      "20": {
+        "novelty_auroc": 0.9666666666666667,
+        "novelty_aupr": 0.9462043580203997,
+        "fpr_at_95_tpr": 0.07407407407407407,
+        "unknown_recall": 0.95,
+        "biological_false_noise_rate": 0.09574468085106383
+      },
+      "10": {
+        "novelty_auroc": 0.9513888888888888,
+        "novelty_aupr": 0.9080547712011642,
+        "fpr_at_95_tpr": 0.1111111111111111,
+        "unknown_recall": 1.0,
+        "biological_false_noise_rate": 0.18085106382978725
+      },
+      "5": {
+        "novelty_auroc": 0.9,
+        "novelty_aupr": 0.8079065425281794,
+        "fpr_at_95_tpr": 0.2222222222222222,
+        "unknown_recall": 0.975,
+        "biological_false_noise_rate": 0.2765957446808511
+      },
+      "0": {
+        "novelty_auroc": 0.8592592592592593,
+        "novelty_aupr": 0.7344250459182409,
+        "fpr_at_95_tpr": 0.2777777777777778,
+        "unknown_recall": 0.95,
+        "biological_false_noise_rate": 0.3191489361702128
+      }
+    },
+    "overlapping_calls": {
+      "pair_count": 32,
+      "at_least_one_species_recalled": 1.0,
+      "both_species_exactly_recalled": 0.1875
+    }
   }
 }

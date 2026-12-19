@@ -39,6 +39,7 @@ def robustness_report(
     species_head,
     noise_gate,
     model_dir: str | Path = "data/models/panns",
+    projection=None,
 ) -> dict:
     """Measure novelty AUROC after adding held-out ESC-50 noise to test clips.
 
@@ -62,7 +63,10 @@ def robustness_report(
         ]
         embeddings = embed_audio_waveforms(mixtures, model_dir=model_dir)
         logits = species_head.predict_logits(embeddings)
-        novelty = openset.score(embeddings, logits=logits)["combined"]
+        open_embeddings = (
+            projection.transform(embeddings) if projection is not None else embeddings
+        )
+        novelty = openset.score(open_embeddings, logits=logits)["combined"]
         noise_prob = noise_gate.predict_noise_prob(embeddings)
         snr_curve[str(snr)] = {
             **novelty_metrics(

@@ -11,7 +11,9 @@ from src.audio.contrastive import SupConHead
 
 def ablation_table(train_emb, train_labels, val_known_emb, val_unknown_emb,
                    test_emb, test_unknown_flags,
-                   score_components: dict) -> dict:
+                   score_components: dict,
+                   val_known_logits=None, val_unknown_logits=None,
+                   test_logits=None) -> dict:
     """Build a test AUROC table for each score and for original/projected embeddings."""
     y = np.asarray(test_unknown_flags).astype(int)
     rows = []
@@ -30,8 +32,9 @@ def ablation_table(train_emb, train_labels, val_known_emb, val_unknown_emb,
     contrastive_val_unknown = projection.transform(val_unknown_emb)
     model = OpenSetModel(k_neighbors=10).fit(
         projected_train, train_labels,
-        contrastive_val_known, contrastive_val_unknown)
-    projected_scores = model.score(projected)
+        contrastive_val_known, contrastive_val_unknown,
+        val_known_logits, val_unknown_logits)
+    projected_scores = model.score(projected, logits=test_logits)
     for name in ("knn", "maha", "energy", "msp", "combined"):
         rows.append({
             "score": name,
@@ -40,14 +43,4 @@ def ablation_table(train_emb, train_labels, val_known_emb, val_unknown_emb,
                 y, projected_scores[name]
             )["novelty_auroc"],
         })
-    original_combined = next(
-        row["novelty_auroc"] for row in rows
-        if row["score"] == "combined" and not row["with_contrastive"]
-    )
-    contrastive_combined = next(
-        row["novelty_auroc"] for row in rows
-        if row["score"] == "combined" and row["with_contrastive"]
-    )
-    return {"table": rows,
-            "better": "contrastive" if contrastive_combined > original_combined
-            else "original"}
+    return {"table": rows}

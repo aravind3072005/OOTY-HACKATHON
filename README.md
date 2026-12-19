@@ -62,8 +62,12 @@ before importing the model.
    Temperature scaling is fit only on known validation recordings.
 6. **Open-set scoring:** kNN, shared-covariance Mahalanobis, energy, and
    max-softmax scores are calibrated against validation known/unknown classes.
-   The 95%-known-TPR threshold and novel cutoff use validation only.
-7. **Evaluation:** Headline metrics use real, unmodified `test_known` and
+   The pooled diagonal covariance keeps 2,048-D scoring tractable. The
+   95%-known-TPR threshold and novel cutoff use validation only.
+7. **Contrastive comparison:** a SupCon projection sees training known classes
+   only. The PANNs versus projected representation choice is made using
+   validation novelty AUROC, never test scores.
+8. **Evaluation:** Headline metrics use real, unmodified `test_known` and
    `test_unknown` recordings only. Any noise-mixed or overlapping audio is an
    explicitly synthetic robustness stress test, not a real-data benchmark.
 

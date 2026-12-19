@@ -7,6 +7,7 @@ import pickle
 import numpy as np
 import pandas as pd
 import yaml
+from sklearn.preprocessing import LabelEncoder
 
 from src.common.splits import split_manifest, save_splits
 from src.common.io import write_parquet
@@ -27,6 +28,8 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
     """Run data split, embedding, classification, open-set, and metrics stages."""
     config = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
     data_root = Path(data_root)
+    projection = None
+    use_contrastive = False
     manifest_path = data_root / "processed" / "audio_manifest.parquet"
     xeno_csv = data_root / "processed" / "xenocanto.csv"
     if unlabelled:
@@ -84,13 +87,15 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
         species = bundle["species"]
         noise_gate = bundle["noise_gate"]
         openset = bundle["openset"]
+        projection = bundle.get("projection")
         top1, probs = species.predict(emb)
         species_logits = species.predict_logits(emb)
         noise_prob = noise_gate.predict_noise_prob(emb)
-        scores = openset.score(emb, species_logits)
-        nearest, nearest_dist = openset.nearest(emb)
+        open_emb = projection.transform(emb) if projection is not None else emb
+        scores = openset.score(open_emb, species_logits)
+        nearest, nearest_dist = openset.nearest(open_emb)
         verdict = openset.decide(
-            emb, noise_prob, manifest["quality"].fillna(0.5).to_numpy(),
+            open_emb, noise_prob, manifest["quality"].fillna(0.5).to_numpy(),
             logits=species_logits,
         )
         topk_json = []
@@ -166,10 +171,50 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
         ).fit(
             train_emb, train_labels, val_known_emb, val_unknown_emb,
             val_known_logits, val_unknown_logits)
-        scores = openset.score(emb, species_logits)
-        nearest, nearest_dist = openset.nearest(emb)
+        original_openset = openset
+        validation_flags = np.concatenate([
+            np.zeros(len(val_known_emb), dtype=int),
+            np.ones(len(val_unknown_emb), dtype=int),
+        ])
+        original_validation_scores = openset.score(
+            np.vstack([val_known_emb, val_unknown_emb]),
+            np.vstack([val_known_logits, val_unknown_logits]),
+        )["combined"]
+        original_validation_auroc = novelty_metrics(
+            validation_flags, original_validation_scores
+        )["novelty_auroc"]
+
+        projection = SupConHead(
+            dim=64, seed=config["seed"], epochs=10
+        ).fit(train_emb, LabelEncoder().fit_transform(train_labels))
+        projected_train = projection.transform(train_emb)
+        projected_known = projection.transform(val_known_emb)
+        projected_unknown = projection.transform(val_unknown_emb)
+        contrastive_openset = OpenSetModel(
+            config["k_neighbors"], config["seed"],
+            target_tpr=config["target_tpr"],
+            noise_threshold=noise_gate.threshold,
+            quality_threshold=config.get("quality_threshold", 0.35),
+        ).fit(
+            projected_train, train_labels, projected_known, projected_unknown,
+            val_known_logits, val_unknown_logits)
+        contrastive_validation_scores = contrastive_openset.score(
+            np.vstack([projected_known, projected_unknown]),
+            np.vstack([val_known_logits, val_unknown_logits]),
+        )["combined"]
+        contrastive_validation_auroc = novelty_metrics(
+            validation_flags, contrastive_validation_scores
+        )["novelty_auroc"]
+        use_contrastive = contrastive_validation_auroc > original_validation_auroc
+        if use_contrastive:
+            openset = contrastive_openset
+            open_emb = projection.transform(emb)
+        else:
+            open_emb = emb
+        scores = openset.score(open_emb, species_logits)
+        nearest, nearest_dist = openset.nearest(open_emb)
         verdict = openset.decide(
-            emb, noise_prob, manifest["quality"].fillna(0.5).to_numpy(),
+            open_emb, noise_prob, manifest["quality"].fillna(0.5).to_numpy(),
             logits=species_logits)
 
         confidence = np.where(verdict == "known", probs.max(axis=1),
@@ -279,16 +324,31 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
                 },
             },
             "embedding_model": "PANNs CNN14 (panns-inference)",
+            "open_set_representation": (
+                "SupCon projection" if use_contrastive else "PANNs CNN14 embeddings"
+            ),
+            "representation_selection": "validation novelty AUROC",
+            "validation_novelty_auroc": {
+                "panns": original_validation_auroc,
+                "supcon": contrastive_validation_auroc,
+            },
         }
         test_emb = emb[test_mask.to_numpy()]
         test_flags = test_unknown.loc[test_mask].to_numpy().astype(int)
-        components = [json.loads(x) for x in frame.iloc[test_indices]["score_components"]]
-        test_scores = {name: np.array([row[name] for row in components])
-                       for name in ("knn", "maha", "energy", "msp")}
-        test_scores["combined"] = frame.iloc[test_indices]["novelty_score"].to_numpy()
+        original_test_scores = original_openset.score(
+            test_emb, species.predict_logits(test_emb)
+        )
+        test_scores = {
+            name: original_test_scores[name]
+            for name in ("knn", "maha", "energy", "msp", "combined")
+        }
         metrics["ablation"] = ablation_table(
             train_emb, train_labels, val_known_emb, val_unknown_emb,
-            test_emb, test_flags, test_scores)
+            test_emb, test_flags, test_scores,
+            species.predict_logits(val_known_emb),
+            species.predict_logits(val_unknown_emb),
+            species.predict_logits(test_emb))
+        metrics["ablation"]["selection_is_test_independent"] = True
         test_noise_manifest = manifest.loc[
             test_known & manifest["label"].eq("noise")
         ].reset_index(drop=True)
@@ -299,6 +359,7 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
             openset,
             species,
             noise_gate,
+            projection=projection if use_contrastive else None,
         ))
     metric_dir = output_dir / "metrics"
     metric_dir.mkdir(parents=True, exist_ok=True)
@@ -311,6 +372,7 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
                 "species": species,
                 "noise_gate": noise_gate,
                 "openset": openset,
+                "projection": projection if use_contrastive else None,
             }, stream)
     return metrics
 
