@@ -8,6 +8,11 @@ from src.evaluation.rotation import (
     aggregate_rotation_metrics,
     evaluate_single_rotation,
 )
+from src.evaluation.rotation_eval import (
+    _extract_unknown_class_records,
+    aggregate_rotation_eval,
+    plot_rotation_summary,
+)
 
 
 def test_make_rotation_splits_covers_all_species_disjointly():
@@ -86,3 +91,45 @@ def test_rotation_evaluation_and_aggregation():
         assert "mean" in summary["headline_metrics"][key]
         assert "std" in summary["headline_metrics"][key]
     assert len(summary["ablation"]["table"]) == 10
+
+
+def test_rotation_eval_aggregation_min_max_and_plot(tmp_path):
+    rng = np.random.default_rng(11)
+    species = [f"sp_{i:02d}" for i in range(8)]
+    rows = []
+    embs = []
+    for sp_idx, sp in enumerate(species):
+        center = np.zeros(16, dtype=np.float32)
+        center[sp_idx] = 4.0
+        for _ in range(15):
+            rows.append({"obs_id": f"a_{len(rows):06d}", "label": sp, "quality": 0.9})
+            embs.append(center + rng.normal(scale=0.3, size=16).astype(np.float32))
+    for _ in range(30):
+        rows.append({"obs_id": f"a_{len(rows):06d}", "label": "noise", "quality": 0.8})
+        embs.append(rng.normal(scale=0.5, size=16).astype(np.float32))
+
+    manifest = pd.DataFrame(rows)
+    ids = manifest["obs_id"].to_numpy()
+    emb = np.vstack(embs)
+    rotations = make_rotation_splits(
+        manifest["label"].tolist(), k_unknown_test=2, val_unknown_count=2, repeats=1, seed=42
+    )
+    config = {"seed": 42, "k_neighbors": 3, "target_tpr": 0.95, "quality_threshold": 0.35}
+    results = []
+    unknown_records = []
+    for rot in rotations:
+        rot_m, artifacts = evaluate_single_rotation(manifest, ids, emb, rot, config, run_ablation=True)
+        results.append(rot_m)
+        unknown_records.append(_extract_unknown_class_records(artifacts))
+
+    summary = aggregate_rotation_eval(results, unknown_records)
+    for key in HEADLINE_METRIC_KEYS:
+        stats = summary["headline_metrics"][key]
+        assert stats["min"] <= stats["mean"] <= stats["max"]
+    assert "conclusion" in summary["ablation"]
+    assert len(summary["per_unknown_class"]) == 8
+    assert len(summary["hardest_unknown_classes"]) == 3
+
+    plot_path = tmp_path / "rotation.png"
+    plot_rotation_summary(results, plot_path)
+    assert plot_path.is_file() and plot_path.stat().st_size > 0
