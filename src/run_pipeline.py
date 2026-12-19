@@ -168,8 +168,11 @@ def _write_image_metrics(
         "novelty_aupr": None,
         "fpr_at_95_tpr": None,
         "unknown_recall": None,
+        "unknown_recall_possible_novel": None,
+        "unknown_recall_possible_novel_or_ambiguous": None,
         "known_accuracy": None,
         "open_set_f1": None,
+        "verdict_confusion": None,
         "noise_gate_f1": None,
         "cluster_purity_test_unknown": cluster_metrics.get("cluster_purity"),
         "cluster_nmi_test_unknown": cluster_metrics.get("cluster_nmi"),
@@ -221,9 +224,31 @@ def _write_image_metrics(
         except ImportError as exc:
             raise ImportError("Open-set metrics require scikit-learn.") from exc
     if unknown:
-        metrics["unknown_recall"] = float(np.mean([
+        possible_novel = [
             by_id[str(row["obs_id"])]["verdict"] == "possible_novel" for row in unknown
-        ]))
+        ]
+        possible_novel_or_ambiguous = [
+            by_id[str(row["obs_id"])]["verdict"] in {"possible_novel", "ambiguous"}
+            for row in unknown
+        ]
+        metrics["unknown_recall"] = float(np.mean(possible_novel))
+        metrics["unknown_recall_possible_novel"] = metrics["unknown_recall"]
+        metrics["unknown_recall_possible_novel_or_ambiguous"] = float(
+            np.mean(possible_novel_or_ambiguous)
+        )
+    if scored:
+        verdicts = ("known", "possible_novel", "noise", "ambiguous")
+        metrics["verdict_confusion"] = {
+            split_name: {
+                verdict: sum(
+                    1
+                    for row in group
+                    if by_id[str(row["obs_id"])]["verdict"] == verdict
+                )
+                for verdict in verdicts
+            }
+            for split_name, group in (("test_known", known), ("test_unknown", unknown))
+        }
     if known:
         correct = [
             by_id[str(row["obs_id"])]["verdict"] == "known"

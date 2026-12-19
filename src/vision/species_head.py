@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
-from importlib import import_module
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
+
+from src.openset import OpenSetModel
 
 VERDICTS = {"known", "possible_novel", "noise", "ambiguous"}
 
@@ -30,74 +31,6 @@ def _fit_temperature(logits: np.ndarray, truth: np.ndarray) -> float:
         probabilities = _softmax(logits, float(temperature))
         losses.append(float(-np.log(np.maximum(probabilities[np.arange(len(truth)), truth], 1e-12)).mean()))
     return float(candidates[int(np.argmin(losses))])
-
-
-class KNNOpenSetStub:
-    """Local fallback used only until Laptop 1's shared OpenSetModel is available."""
-
-    def __init__(self) -> None:
-        self.train: Optional[np.ndarray] = None
-        self.threshold: float = 0.5
-
-    def fit(
-        self, train_emb: np.ndarray, train_labels: Sequence[str],
-        val_known_emb: np.ndarray, val_unknown_emb: np.ndarray,
-    ) -> "KNNOpenSetStub":
-        del train_labels
-        self.train = self._normalize(train_emb)
-        known = self._distances(val_known_emb)
-        unknown = self._distances(val_unknown_emb)
-        if len(known):
-            self.threshold = float(np.quantile(known, 0.95))
-        if len(unknown) and len(known):
-            # Keep the calibrated known-class operating point; unknown data is
-            # used only to ensure the score has a usable range.
-            self.threshold = max(self.threshold, float(np.quantile(known, 0.90)))
-        return self
-
-    @staticmethod
-    def _normalize(values: np.ndarray) -> np.ndarray:
-        values = np.asarray(values, dtype=np.float32)
-        return values / np.maximum(np.linalg.norm(values, axis=1, keepdims=True), 1e-12)
-
-    def _distances(self, values: np.ndarray) -> np.ndarray:
-        if self.train is None or len(self.train) == 0:
-            return np.ones(len(values), dtype=np.float32)
-        similarities = self._normalize(values) @ self.train.T
-        k = min(10, similarities.shape[1])
-        return 1.0 - np.partition(similarities, -k, axis=1)[:, -k:].mean(axis=1)
-
-    def score(self, emb: np.ndarray, logits: Optional[np.ndarray] = None) -> Dict[str, np.ndarray]:
-        del logits
-        distance = self._distances(emb)
-        scale = max(float(np.std(distance)), 1e-6)
-        combined = 1.0 / (1.0 + np.exp(-np.clip((distance - self.threshold) / scale, -30, 30)))
-        zeros = np.zeros_like(combined)
-        return {
-            "knn": distance.astype(np.float32),
-            "maha": zeros.copy(),
-            "energy": zeros.copy(),
-            "msp": zeros.copy(),
-            "combined": combined.astype(np.float32),
-        }
-
-    def decide(self, emb: np.ndarray, noise_prob: np.ndarray, quality: np.ndarray) -> np.ndarray:
-        scores = self.score(emb)["combined"]
-        return np.asarray([
-            "noise" if noise >= 0.8 else
-            "ambiguous" if q < 0.25 else
-            "possible_novel" if score >= 0.5 else "known"
-            for score, noise, q in zip(scores, noise_prob, quality)
-        ])
-
-
-def _load_shared_model() -> Optional[Any]:
-    """Use Laptop 1's implementation if this checkout provides it."""
-    openset = import_module("src.openset")
-    model_class = getattr(openset, "OpenSetModel", None)
-    if model_class is None:
-        return None
-    return model_class()
 
 
 def load_known_classes(model_path: Path) -> List[str]:
@@ -185,12 +118,15 @@ def predict_images(
             )
             if val_idx else 1.0
         )
-        model = _load_shared_model() or KNNOpenSetStub()
+        model = OpenSetModel(
+            noise_threshold=noise_threshold,
+            quality_threshold=quality_threshold,
+        )
         head_info = {
             "backbone": backbone,
             "temperature": temperature,
             "known_classes": [str(label) for label in class_names],
-            "open_set_implementation": "shared" if not isinstance(model, KNNOpenSetStub) else "knn_stub",
+            "open_set_implementation": "shared",
             "train_observations": len(train_idx),
             "val_known_observations": len(val_idx),
             "val_unknown_observations": len(unknown_val_idx),
@@ -205,6 +141,8 @@ def predict_images(
             np.asarray(train_labels),
             normalized[val_idx],
             normalized[unknown_val_idx],
+            val_known_logits=logits[val_idx],
+            val_unknown_logits=logits[unknown_val_idx],
         )
         if model_path is not None:
             try:
@@ -219,11 +157,31 @@ def predict_images(
                 "open_set": model,
                 "head_info": head_info,
             }, model_path)
-    open_scores = model.score(normalized, logits=logits)
-    combined = np.clip(np.asarray(open_scores["combined"], dtype=float), 0.0, 1.0)
+    batch_size = 512
+    score_parts: Dict[str, List[np.ndarray]] = {
+        "knn": [], "maha": [], "energy": [], "msp": [], "combined": [],
+    }
+    decide_parts: List[np.ndarray] = []
     quality = np.asarray([float(row.get("quality") or 0.0) for row in rows])
     noise = np.asarray([float(item.get("empty_scene_prob") or 0.0) for item in taxonomy_predictions])
-    decided = np.asarray(model.decide(normalized, noise, quality))
+    for start in range(0, len(normalized), batch_size):
+        end = start + batch_size
+        batch_scores = model.score(normalized[start:end], logits=logits[start:end])
+        for key in score_parts:
+            score_parts[key].append(np.asarray(batch_scores[key], dtype=float))
+        decide_parts.append(
+            np.asarray(
+                model.decide(
+                    normalized[start:end],
+                    noise[start:end],
+                    quality[start:end],
+                    logits=logits[start:end],
+                )
+            )
+        )
+    open_scores = {key: np.concatenate(parts) for key, parts in score_parts.items()}
+    combined = np.clip(open_scores["combined"], 0.0, 1.0)
+    decided = np.concatenate(decide_parts)
     class_probabilities = _softmax(logits, temperature)
     class_probabilities = class_probabilities[:, :len(class_names)]
 
