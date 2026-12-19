@@ -8,79 +8,142 @@
     "blur": [
       {
         "severity": 0.0,
-        "novelty_auroc": 0.8185142857142857,
-        "known_accuracy": 0.9028571428571428,
-        "ambiguous_share": 0.005,
+        "novelty_auroc": 0.8262016612200436,
+        "known_accuracy": 0.7754629629629629,
+        "confident_wrong_share": 0.07175925925925926,
+        "ambiguous_share": 0.153,
         "quality_threshold": 0.6499857660021002,
-        "sample_count": 200
+        "sample_count": 1000
+      },
+      {
+        "severity": 0.25,
+        "novelty_auroc": 0.7271667347494553,
+        "known_accuracy": 0.004629629629629629,
+        "confident_wrong_share": 0.0011574074074074073,
+        "ambiguous_share": 0.994,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 1000
       },
       {
         "severity": 0.5,
-        "novelty_auroc": 0.5714285714285714,
+        "novelty_auroc": 0.5927202478213508,
         "known_accuracy": 0.0,
+        "confident_wrong_share": 0.0,
         "ambiguous_share": 1.0,
         "quality_threshold": 0.6499857660021002,
-        "sample_count": 200
+        "sample_count": 1000
+      },
+      {
+        "severity": 0.75,
+        "novelty_auroc": 0.5473856209150326,
+        "known_accuracy": 0.0,
+        "confident_wrong_share": 0.0,
+        "ambiguous_share": 1.0,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 1000
       },
       {
         "severity": 1.0,
-        "novelty_auroc": 0.4448,
+        "novelty_auroc": 0.5297947303921569,
         "known_accuracy": 0.0,
+        "confident_wrong_share": 0.0,
         "ambiguous_share": 1.0,
         "quality_threshold": 0.6499857660021002,
-        "sample_count": 200
+        "sample_count": 1000
       }
     ],
     "occlusion": [
       {
         "severity": 0.0,
-        "novelty_auroc": 0.8185142857142857,
-        "known_accuracy": 0.9028571428571428,
-        "ambiguous_share": 0.005,
+        "novelty_auroc": 0.8262016612200436,
+        "known_accuracy": 0.7754629629629629,
+        "confident_wrong_share": 0.07175925925925926,
+        "ambiguous_share": 0.153,
         "quality_threshold": 0.6499857660021002,
-        "sample_count": 200
+        "sample_count": 1000
+      },
+      {
+        "severity": 0.25,
+        "novelty_auroc": 0.6701431440631809,
+        "known_accuracy": 0.6724537037037037,
+        "confident_wrong_share": 0.15856481481481483,
+        "ambiguous_share": 0.17,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 1000
       },
       {
         "severity": 0.5,
-        "novelty_auroc": 0.5158857142857143,
-        "known_accuracy": 0.5142857142857142,
-        "ambiguous_share": 0.01,
+        "novelty_auroc": 0.5720486111111112,
+        "known_accuracy": 0.010416666666666666,
+        "confident_wrong_share": 0.008101851851851851,
+        "ambiguous_share": 0.981,
         "quality_threshold": 0.6499857660021002,
-        "sample_count": 200
+        "sample_count": 1000
+      },
+      {
+        "severity": 0.75,
+        "novelty_auroc": 0.5217524509803921,
+        "known_accuracy": 0.0,
+        "confident_wrong_share": 0.0,
+        "ambiguous_share": 1.0,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 1000
       },
       {
         "severity": 1.0,
-        "novelty_auroc": 0.5290285714285714,
-        "known_accuracy": 0.10857142857142857,
-        "ambiguous_share": 0.045,
+        "novelty_auroc": 0.5309691584967321,
+        "known_accuracy": 0.0,
+        "confident_wrong_share": 0.0,
+        "ambiguous_share": 1.0,
         "quality_threshold": 0.6499857660021002,
-        "sample_count": 200
+        "sample_count": 1000
       }
     ],
     "darkening_noise": [
       {
         "severity": 0.0,
-        "novelty_auroc": 0.8185142857142857,
-        "known_accuracy": 0.9028571428571428,
-        "ambiguous_share": 0.005,
+        "novelty_auroc": 0.8262016612200436,
+        "known_accuracy": 0.7754629629629629,
+        "confident_wrong_share": 0.07175925925925926,
+        "ambiguous_share": 0.153,
         "quality_threshold": 0.6499857660021002,
-        "sample_count": 200
+        "sample_count": 1000
+      },
+      {
+        "severity": 0.25,
+        "novelty_auroc": 0.7799819580610022,
+        "known_accuracy": 0.8495370370370371,
+        "confident_wrong_share": 0.09259259259259259,
+        "ambiguous_share": 0.056,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 1000
       },
       {
         "severity": 0.5,
-        "novelty_auroc": 0.6377142857142858,
-        "known_accuracy": 0.8171428571428572,
-        "ambiguous_share": 0.0,
+        "novelty_auroc": 0.6788705065359477,
+        "known_accuracy": 0.8009259259259259,
+        "confident_wrong_share": 0.14467592592592593,
+        "ambiguous_share": 0.056,
         "quality_threshold": 0.6499857660021002,
-        "sample_count": 200
+        "sample_count": 1000
+      },
+      {
+        "severity": 0.75,
+        "novelty_auroc": 0.5454282407407407,
+        "known_accuracy": 0.4895833333333333,
+        "confident_wrong_share": 0.24537037037037038,
+        "ambiguous_share": 0.275,
+        "quality_threshold": 0.6499857660021002,
+        "sample_count": 1000
       },
       {
         "severity": 1.0,
-        "novelty_auroc": 0.4953142857142857,
-        "known_accuracy": 0.045714285714285714,
-        "ambiguous_share": 0.0,
+        "novelty_auroc": 0.5295394199346404,
+        "known_accuracy": 0.003472222222222222,
+        "confident_wrong_share": 0.003472222222222222,
+        "ambiguous_share": 0.994,
         "quality_threshold": 0.6499857660021002,
-        "sample_count": 200
+        "sample_count": 1000
       }
     ]
   }

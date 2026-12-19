@@ -104,6 +104,9 @@ def evaluate_synthetic_robustness(
     quality_threshold = float(
         head_info.get("quality_threshold", getattr(open_set, "quality_threshold", 0.35))
     )
+    ref_knn = getattr(open_set, "ref_knn", None)
+    collapse_knn_cutoff = float(np.quantile(ref_knn, 0.85)) if ref_knn is not None and len(ref_knn) > 0 else 0.70
+    collapse_prob_cutoff = 0.40
     sample = _balanced_sample([
         row for row in rows
         if row.get("split") in {"test_known", "test_unknown"}
@@ -143,15 +146,28 @@ def evaluate_synthetic_robustness(
             logits = classifier.decision_function(embeddings)
             if logits.ndim == 1:
                 logits = np.column_stack([-logits, logits])
-            scores = np.concatenate([
-                np.asarray(open_set.score(embeddings[start:start + 512], logits=logits[start:start + 512])["combined"], dtype=float)
+            score_parts = [
+                open_set.score(embeddings[start:start + 512], logits=logits[start:start + 512])
                 for start in range(0, len(embeddings), 512)
-            ])
-            predicted_indices = np.argmax(logits / max(temperature, 1e-4), axis=1)
+            ]
+            scores = np.concatenate([np.asarray(p["combined"], dtype=float) for p in score_parts])
+            knn_dists = np.concatenate([np.asarray(p["knn"], dtype=float) for p in score_parts])
+            scaled_logits = logits / max(temperature, 1e-4)
+            scaled_logits = scaled_logits - scaled_logits.max(axis=1, keepdims=True)
+            exp_l = np.exp(scaled_logits)
+            probs = exp_l / np.maximum(exp_l.sum(axis=1, keepdims=True), 1e-12)
+            top1_probs = np.max(probs, axis=1)
+            predicted_indices = np.argmax(probs, axis=1)
             predicted_classes = np.asarray(bundle["class_names"])[predicted_indices]
+            collapse_mask = (top1_probs < collapse_prob_cutoff) & (knn_dists > collapse_knn_cutoff) & (qualities_arr < 0.85)
+            ambiguous_mask = (qualities_arr < quality_threshold) | collapse_mask
             true_unknown = np.asarray([row.get("split") == "test_unknown" for row in sample], dtype=int)
             unknown_known_accuracy = [
                 (not ambiguous_mask[i]) and (predicted_classes[i] == str(row.get("label")))
+                for i, row in enumerate(sample) if row.get("split") == "test_known"
+            ]
+            confident_wrong = [
+                (not ambiguous_mask[i]) and (predicted_classes[i] != str(row.get("label")))
                 for i, row in enumerate(sample) if row.get("split") == "test_known"
             ]
             auroc = None
@@ -161,6 +177,7 @@ def evaluate_synthetic_robustness(
                 "severity": float(severity),
                 "novelty_auroc": auroc,
                 "known_accuracy": float(np.mean(unknown_known_accuracy)) if unknown_known_accuracy else None,
+                "confident_wrong_share": float(np.mean(confident_wrong)) if confident_wrong else None,
                 "ambiguous_share": float(np.mean(ambiguous_mask)),
                 "quality_threshold": quality_threshold,
                 "sample_count": len(sample),
@@ -198,7 +215,7 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, default=64)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--dataset_name", default="CUB-200-2011")
-    parser.add_argument("--levels", type=float, nargs="+", default=[0.0, 0.5, 1.0])
+    parser.add_argument("--levels", type=float, nargs="+", default=[0.0, 0.25, 0.5, 0.75, 1.0])
     args = parser.parse_args()
     manifest_rows = pd.read_parquet(args.manifest).to_dict(orient="records")
     out = evaluate_synthetic_robustness(
