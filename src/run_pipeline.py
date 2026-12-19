@@ -120,7 +120,8 @@ def _apply_shared_fake_metadata(
     """
     if not image_rows and not audio_rows:
         return []
-    if shared_metadata_path is not None and shared_metadata_path.is_file():
+    using_shared_table = shared_metadata_path is not None and shared_metadata_path.is_file()
+    if using_shared_table:
         pd = _parquet_engine()
         shared = pd.read_parquet(shared_metadata_path)
         shared_img = shared[shared["modality"] == "image"].to_dict(orient="records")
@@ -131,8 +132,8 @@ def _apply_shared_fake_metadata(
                 "audio": shared_aud[:len(audio_rows)],
             }
         else:
-            shared_metadata_path = None
-    if shared_metadata_path is None or not shared_metadata_path.is_file():
+            using_shared_table = False
+    if not using_shared_table:
         from src.common.fake_metadata import make_fake_metadata
 
         fake_audio, fake_image = make_fake_metadata(
@@ -158,7 +159,7 @@ def _apply_shared_fake_metadata(
                 if _is_missing_metadata(row.get(field)):
                     row[field] = fake[field]
                     generated_fields.add(field)
-            if not has_existing_event_ids and _is_missing_metadata(row.get("event_id")):
+            if (using_shared_table or not has_existing_event_ids) and _is_missing_metadata(row.get("event_id")):
                 row["event_id"] = fake["event_id"]
                 generated_fields.add("event_id")
     return sorted(generated_fields)

@@ -1,0 +1,55 @@
+{
+  "total_fused_events": 11788,
+  "audio_only": 0,
+  "image_only": 9788,
+  "both_modalities": 2000,
+  "both_agreement": 0,
+  "both_conflict": 2000,
+  "examples": [
+    {
+      "event_id": "event_000000",
+      "modalities_present": "[\"audio\", \"image\"]",
+      "verdict": "known",
+      "species": "001.Black_footed_Albatross",
+      "conflict_flag": true,
+      "confidence": 0.5456,
+      "explanation": "Fused audio, image evidence for event event_000000; verdict=known, conflict=yes, ecological plausibility=0.38."
+    },
+    {
+      "event_id": "event_000001",
+      "modalities_present": "[\"audio\", \"image\"]",
+      "verdict": "known",
+      "species": "chirping_birds",
+      "conflict_flag": true,
+      "confidence": 0.6656,
+      "explanation": "Fused audio, image evidence for event event_000001; verdict=known, conflict=yes, ecological plausibility=0.26."
+    },
+    {
+      "event_id": "event_000005",
+      "modalities_present": "[\"audio\", \"image\"]",
+      "verdict": "possible_novel",
+      "species": NaN,
+      "conflict_flag": true,
+      "confidence": 0.3769,
+      "explanation": "Fused audio, image evidence for event event_000005; verdict=possible_novel, conflict=yes, ecological plausibility=0.50."
+    },
+    {
+      "event_id": "event_000017",
+      "modalities_present": "[\"audio\", \"image\"]",
+      "verdict": "noise",
+      "species": NaN,
+      "conflict_flag": true,
+      "confidence": 0.1712,
+      "explanation": "Fused audio, image evidence for event event_000017; verdict=noise, conflict=yes, ecological plausibility=0.50."
+    },
+    {
+      "event_id": "event_002000",
+      "modalities_present": "[\"image\"]",
+      "verdict": "known",
+      "species": "036.Northern_Flicker",
+      "conflict_flag": false,
+      "confidence": 0.8046,
+      "explanation": "Fused image evidence for event event_002000; verdict=known, conflict=no, ecological plausibility=0.32."
+    }
+  ]
+}
