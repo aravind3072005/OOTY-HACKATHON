@@ -299,10 +299,10 @@ def predict_images(
         verdict = str(decided[index])
         if verdict not in VERDICTS:
             raise ValueError(f"Open-set model returned unsupported verdict: {verdict!r}")
-        if quality[index] < quality_threshold:
-            verdict = "ambiguous"
-        elif noise[index] >= noise_threshold:
+        if noise[index] >= noise_threshold:
             verdict = "noise"
+        elif quality[index] < quality_threshold:
+            verdict = "ambiguous"
 
         lineage = item.get("lineage") or {}
         if verdict == "possible_novel":
