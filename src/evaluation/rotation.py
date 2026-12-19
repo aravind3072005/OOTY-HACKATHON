@@ -91,10 +91,10 @@ def evaluate_single_rotation(
 
     val_known_logits = species.predict_logits(val_known_emb)
     val_unknown_logits = species.predict_logits(val_unknown_emb)
-    strict_noise_threshold = max(
-        float(noise_gate.threshold),
-        float(config.get("min_noise_decision_threshold", 0.90)),
-    )
+    val_bio_mask = (val_known_species | val_unknown).to_numpy()
+    val_bio_quantile = float(config.get("noise_bio_quantile", 0.98))
+    val_bio_threshold = float(np.quantile(noise_prob[val_bio_mask], val_bio_quantile))
+    strict_noise_threshold = max(float(noise_gate.threshold), val_bio_threshold)
     quality_threshold = float(config.get("quality_threshold", 0.35))
 
     # Fit PANNs OpenSetModel first at default target_tpr to score validation sets.

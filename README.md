@@ -67,7 +67,7 @@ before importing the model.
    known-class validation score distribution, selecting `target_tpr` on
    validation only from `[0.98, 0.95, 0.92, 0.90, 0.85, 0.80]`. To prevent
    unseen biological species from being prematurely discarded as noise, routing
-   to `noise` requires `noise_prob >= max(val_f1_threshold, 0.90)`.
+   to `noise` requires `noise_prob >= max(val_f1_threshold, val_bio_q98)`, where `val_bio_q98` is the 98th percentile of `noise_prob` on validation biological clips (`val_known | val_unknown`) — chosen on validation only (replacing an earlier `0.90` floor that had been picked post hoc).
 7. **Contrastive comparison:** a SupCon projection sees training known classes
    only and is evaluated in the ablation table. Both headline `novelty_auroc`
    and ablation `combined (with_contrastive=False)` use the exact same PANNs

@@ -241,6 +241,7 @@ def aggregate_rotation_eval(
             ),
             "noise_gate_default_F1_mean": float(np.mean([r["noise_gate_default_F1"] for r in rotation_results])),
             "noise_gate_strict_F1_mean": float(np.mean([r["noise_gate_F1"] for r in rotation_results])),
+            "strict_noise_threshold_mean": float(np.mean([r["strict_noise_threshold"] for r in rotation_results])),
             "selected_target_tpr_counts": dict(
                 Counter(str(r["selected_target_tpr"]) for r in rotation_results)
             ),
