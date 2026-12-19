@@ -1,5 +1,4 @@
 # OOTY HACKATHON — Shared Contract
-
 Open-set biodiversity discovery backend (audio + images). No UI yet.
 Goal: recognise known species, flag unfamiliar-but-biological observations as
 possible novel species (never force them into a known class), reject noise,
