@@ -27,5 +27,5 @@ def write_npz(path: str | Path, ids: Iterable[str], emb: np.ndarray) -> None:
     """Cache embeddings with stable string ids and float32 values."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(target, ids=np.asarray(list(ids), dtype=str),
+    np.savez_compressed(target, ids=np.asarray([str(x) for x in ids], dtype=np.str_),
                         emb=np.asarray(emb, dtype=np.float32))
