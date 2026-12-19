@@ -43,10 +43,14 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
                 "Synthetic audio is not used by this pipeline."
             )
         image_manifest_path = data_root / "processed" / "image_manifest.parquet"
-        image_count = (
-            len(pd.read_parquet(image_manifest_path))
-            if image_manifest_path.is_file() else 0
-        )
+        shared_meta_path = data_root / "processed" / "shared_metadata.parquet"
+        if image_manifest_path.is_file():
+            image_count = len(pd.read_parquet(image_manifest_path))
+        elif shared_meta_path.is_file():
+            shared_meta = pd.read_parquet(shared_meta_path)
+            image_count = int((shared_meta["modality"] == "image").sum())
+        else:
+            image_count = 0
         manifest = build_real_audio_manifest(
             esc_root,
             xenocanto_csv if xeno_csv.is_file() else None,

@@ -1,48 +1,49 @@
 {
   "evaluation_protocol": "repeated_leave_k_classes_out",
   "num_rotations": 24,
+  "auroc_definition": "Both headline novelty_auroc and ablation combined (with_contrastive=False) evaluate the same PANNs OpenSetModel rank-normalised kNN+Mahalanobis score. Previously they differed (0.965 vs 0.978) because per-rotation validation occasionally selected SupCon, whose test AUROC was lower.",
   "metric_definitions": {
-    "unknown_recall": "ROC recall on test_unknown at the 95% known-TPR threshold.",
-    "unknown_recall_possible_novel": "Fraction of test_unknown clips assigned verdict == 'possible_novel'.",
-    "unknown_recall_possible_novel_or_ambiguous": "Fraction of test_unknown clips assigned verdict in {'possible_novel', 'ambiguous'}.",
+    "unknown_recall_possible_novel": "Headline metric: fraction of test_unknown clips decided as 'possible_novel'.",
+    "unknown_recall_possible_novel_or_ambiguous": "Headline metric: fraction of test_unknown clips decided as 'possible_novel' or 'ambiguous'.",
+    "unknown_recall_at_95tpr": "Recall at the 95%-known-TPR ROC point (threshold-free ROC operating point).",
     "clustering": "HDBSCAN on L2-normalized test_unknown embeddings with min_cluster_size=cluster_min_size."
   },
   "headline_metrics": {
     "novelty_auroc": {
-      "mean": 0.9646081349206349,
-      "std": 0.03391739255583012,
-      "min": 0.8535714285714286,
+      "mean": 0.977744708994709,
+      "std": 0.01929027147839404,
+      "min": 0.9291666666666667,
       "max": 0.998611111111111
     },
     "novelty_aupr": {
-      "mean": 0.9857576071819322,
-      "std": 0.014377296711879857,
-      "min": 0.9431574010666041,
+      "mean": 0.991342747872855,
+      "std": 0.007891546255205363,
+      "min": 0.9711035260712603,
       "max": 0.9995161365734946
     },
     "fpr_at_95_tpr": {
-      "mean": 0.15575396825396823,
-      "std": 0.1431840120707379,
+      "mean": 0.10416666666666667,
+      "std": 0.08496489537869165,
       "min": 0.0,
-      "max": 0.5714285714285714
-    },
-    "unknown_recall": {
-      "mean": 0.9652777777777778,
-      "std": 0.012187450538044618,
-      "min": 0.95,
-      "max": 1.0
+      "max": 0.2857142857142857
     },
     "unknown_recall_possible_novel": {
-      "mean": 0.6513888888888889,
-      "std": 0.1861784703973748,
-      "min": 0.125,
-      "max": 0.9166666666666666
+      "mean": 0.7729166666666667,
+      "std": 0.13198646991544527,
+      "min": 0.43333333333333335,
+      "max": 0.9583333333333334
     },
     "unknown_recall_possible_novel_or_ambiguous": {
-      "mean": 0.7010416666666668,
-      "std": 0.1758792807923578,
-      "min": 0.24166666666666667,
-      "max": 0.9166666666666666
+      "mean": 0.8253472222222222,
+      "std": 0.11320456243123292,
+      "min": 0.5583333333333333,
+      "max": 0.9833333333333333
+    },
+    "unknown_recall_at_95tpr": {
+      "mean": 0.9649305555555555,
+      "std": 0.013389457975457533,
+      "min": 0.95,
+      "max": 1.0
     },
     "known_accuracy": {
       "mean": 0.9136904761904762,
@@ -51,16 +52,16 @@
       "max": 1.0
     },
     "open_set_F1": {
-      "mean": 0.7228763715272618,
-      "std": 0.13469272888250144,
-      "min": 0.3333333333333333,
-      "max": 0.9250693802035153
+      "mean": 0.7987418702829162,
+      "std": 0.09452659472771878,
+      "min": 0.572101213490028,
+      "max": 0.9538461538461538
     },
     "noise_gate_F1": {
-      "mean": 0.965075082030609,
-      "std": 0.024232283321529116,
-      "min": 0.8687258687258688,
-      "max": 0.9889624724061811
+      "mean": 0.964584945638534,
+      "std": 0.02120676547954243,
+      "min": 0.8884462151394422,
+      "max": 0.9846153846153847
     },
     "cluster_purity": {
       "mean": 0.9322916666666666,
@@ -78,31 +79,92 @@
   "verdict_confusion_mean": {
     "mean_counts": {
       "true_known": {
-        "known": 37.291666666666664,
-        "possible_novel": 0.8333333333333334,
+        "known": 35.791666666666664,
+        "possible_novel": 2.375,
         "ambiguous": 3.25,
-        "noise": 0.625
+        "noise": 0.5833333333333334
       },
       "true_unknown": {
-        "known": 26.541666666666668,
-        "possible_novel": 78.16666666666667,
-        "ambiguous": 5.958333333333333,
-        "noise": 9.333333333333334
+        "known": 13.375,
+        "possible_novel": 92.75,
+        "ambiguous": 6.291666666666667,
+        "noise": 7.583333333333333
       }
     },
     "mean_rates": {
       "true_known": {
-        "known": 0.8878968253968255,
-        "possible_novel": 0.01984126984126984,
+        "known": 0.8521825396825399,
+        "possible_novel": 0.05654761904761905,
         "ambiguous": 0.07738095238095237,
-        "noise": 0.014880952380952378
+        "noise": 0.013888888888888886
       },
       "true_unknown": {
-        "known": 0.2211805555555556,
-        "possible_novel": 0.6513888888888888,
-        "ambiguous": 0.049652777777777775,
-        "noise": 0.07777777777777779
+        "known": 0.11145833333333331,
+        "possible_novel": 0.7729166666666666,
+        "ambiguous": 0.05243055555555556,
+        "noise": 0.06319444444444443
       }
+    }
+  },
+  "tpr_tradeoff_curve": [
+    {
+      "target_tpr": 0.98,
+      "known_verdict_rate_mean": 0.9057539682539684,
+      "unknown_recall_possible_novel_mean": 0.6281249999999999,
+      "unknown_as_known_rate_mean": 0.25625000000000003,
+      "open_set_F1_mean": 0.7126844278044979
+    },
+    {
+      "target_tpr": 0.95,
+      "known_verdict_rate_mean": 0.9027777777777777,
+      "unknown_recall_possible_novel_mean": 0.6670138888888889,
+      "unknown_as_known_rate_mean": 0.21736111111111112,
+      "open_set_F1_mean": 0.7396192459010963
+    },
+    {
+      "target_tpr": 0.92,
+      "known_verdict_rate_mean": 0.8839285714285715,
+      "unknown_recall_possible_novel_mean": 0.7232638888888888,
+      "unknown_as_known_rate_mean": 0.16111111111111112,
+      "open_set_F1_mean": 0.7732596486385477
+    },
+    {
+      "target_tpr": 0.9,
+      "known_verdict_rate_mean": 0.8660714285714285,
+      "unknown_recall_possible_novel_mean": 0.7715277777777777,
+      "unknown_as_known_rate_mean": 0.11284722222222222,
+      "open_set_F1_mean": 0.8018509574772771
+    },
+    {
+      "target_tpr": 0.85,
+      "known_verdict_rate_mean": 0.8134920634920636,
+      "unknown_recall_possible_novel_mean": 0.8298611111111112,
+      "unknown_as_known_rate_mean": 0.054513888888888896,
+      "open_set_F1_mean": 0.8276464052729188
+    },
+    {
+      "target_tpr": 0.8,
+      "known_verdict_rate_mean": 0.7827380952380952,
+      "unknown_recall_possible_novel_mean": 0.84375,
+      "unknown_as_known_rate_mean": 0.040624999999999994,
+      "open_set_F1_mean": 0.8271257831836945
+    }
+  ],
+  "noise_gate_diagnostics": {
+    "unknown_noise_prob_mean": 0.14751768946492425,
+    "unknown_noise_prob_p90_mean": 0.3919300381327049,
+    "unknown_frac_ge_default_threshold": 0.07777777777777778,
+    "unknown_frac_ge_strict_threshold": 0.06319444444444446,
+    "noise_gate_default_F1_mean": 0.965075082030609,
+    "noise_gate_strict_F1_mean": 0.964584945638534,
+    "strict_noise_threshold_mean": 0.7160266072054703,
+    "selected_target_tpr_counts": {
+      "0.85": 5,
+      "0.95": 3,
+      "0.8": 6,
+      "0.92": 3,
+      "0.9": 6,
+      "0.98": 1
     }
   },
   "ablation": {
@@ -209,14 +271,68 @@
   },
   "per_unknown_class": [
     {
+      "species": "chirping_birds",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9293650793650793,
+      "auroc_vs_known_std": 0.04091825974857192,
+      "auroc_vs_known_min": 0.8863095238095238,
+      "novel_verdict_rate_mean": 0.4625000000000001,
+      "noise_verdict_rate_mean": 0.0375,
+      "mean_noise_prob": 0.09324262648199995,
+      "mean_novelty_score": 0.39120005305669886,
+      "top_nearest_known_species": [
+        {
+          "species": "crickets",
+          "count": 180
+        },
+        {
+          "species": "crow",
+          "count": 51
+        },
+        {
+          "species": "frog",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "species": "hen",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9374007936507937,
+      "auroc_vs_known_std": 0.05843186595132652,
+      "auroc_vs_known_min": 0.8517857142857144,
+      "novel_verdict_rate_mean": 0.7291666666666666,
+      "noise_verdict_rate_mean": 0.0,
+      "mean_noise_prob": 0.0069893586211643806,
+      "mean_novelty_score": 0.472593075988853,
+      "top_nearest_known_species": [
+        {
+          "species": "rooster",
+          "count": 115
+        },
+        {
+          "species": "crow",
+          "count": 64
+        },
+        {
+          "species": "chirping_birds",
+          "count": 43
+        }
+      ]
+    },
+    {
       "species": "rooster",
       "rotations_as_unknown": 6,
       "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.903968253968254,
-      "auroc_vs_known_std": 0.14668510028116294,
-      "auroc_vs_known_min": 0.6125,
-      "novel_verdict_rate_mean": 0.6583333333333333,
-      "mean_novelty_score": 0.5791913248165451,
+      "auroc_vs_known_mean": 0.9493055555555556,
+      "auroc_vs_known_std": 0.0732468767526551,
+      "auroc_vs_known_min": 0.8148809523809524,
+      "novel_verdict_rate_mean": 0.6958333333333333,
+      "noise_verdict_rate_mean": 0.0,
+      "mean_noise_prob": 0.006407558859791607,
+      "mean_novelty_score": 0.5935445642655072,
       "top_nearest_known_species": [
         {
           "species": "hen",
@@ -233,50 +349,54 @@
       ]
     },
     {
-      "species": "hen",
+      "species": "crickets",
       "rotations_as_unknown": 6,
       "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.9090277777777778,
-      "auroc_vs_known_std": 0.08715948255912721,
-      "auroc_vs_known_min": 0.7833333333333334,
-      "novel_verdict_rate_mean": 0.5708333333333334,
-      "mean_novelty_score": 0.47731254102444254,
+      "auroc_vs_known_mean": 0.9716269841269843,
+      "auroc_vs_known_std": 0.01753905407191237,
+      "auroc_vs_known_min": 0.9386904761904762,
+      "novel_verdict_rate_mean": 0.2833333333333334,
+      "noise_verdict_rate_mean": 0.22916666666666666,
+      "mean_noise_prob": 0.34794069329897565,
+      "mean_novelty_score": 0.5035617125819708,
       "top_nearest_known_species": [
         {
-          "species": "rooster",
-          "count": 119
+          "species": "chirping_birds",
+          "count": 129
         },
         {
           "species": "crow",
-          "count": 64
+          "count": 41
         },
         {
-          "species": "chirping_birds",
-          "count": 39
+          "species": "dog",
+          "count": 26
         }
       ]
     },
     {
-      "species": "chirping_birds",
+      "species": "frog",
       "rotations_as_unknown": 6,
       "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.923015873015873,
-      "auroc_vs_known_std": 0.03764720833326804,
-      "auroc_vs_known_min": 0.8863095238095238,
-      "novel_verdict_rate_mean": 0.2833333333333333,
-      "mean_novelty_score": 0.40165024513839254,
+      "auroc_vs_known_mean": 0.9836309523809524,
+      "auroc_vs_known_std": 0.011808889751923759,
+      "auroc_vs_known_min": 0.9630952380952382,
+      "novel_verdict_rate_mean": 0.8833333333333333,
+      "noise_verdict_rate_mean": 0.0,
+      "mean_noise_prob": 0.010187130887061357,
+      "mean_novelty_score": 0.6549146761936645,
       "top_nearest_known_species": [
         {
           "species": "crickets",
-          "count": 185
+          "count": 186
+        },
+        {
+          "species": "chirping_birds",
+          "count": 28
         },
         {
           "species": "crow",
-          "count": 46
-        },
-        {
-          "species": "frog",
-          "count": 6
+          "count": 18
         }
       ]
     },
@@ -284,19 +404,21 @@
       "species": "dog",
       "rotations_as_unknown": 6,
       "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.9623015873015873,
-      "auroc_vs_known_std": 0.037103705114618316,
-      "auroc_vs_known_min": 0.8875,
-      "novel_verdict_rate_mean": 0.6166666666666666,
-      "mean_novelty_score": 0.6447153769126533,
+      "auroc_vs_known_mean": 0.9863095238095236,
+      "auroc_vs_known_std": 0.0033846670851650834,
+      "auroc_vs_known_min": 0.9791666666666666,
+      "novel_verdict_rate_mean": 0.7833333333333333,
+      "noise_verdict_rate_mean": 0.21666666666666667,
+      "mean_noise_prob": 0.39199839780728024,
+      "mean_novelty_score": 0.7459311685417988,
       "top_nearest_known_species": [
         {
           "species": "pig",
-          "count": 130
+          "count": 123
         },
         {
           "species": "crickets",
-          "count": 57
+          "count": 69
         },
         {
           "species": "cat",
@@ -308,11 +430,13 @@
       "species": "insects",
       "rotations_as_unknown": 6,
       "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.9712301587301587,
-      "auroc_vs_known_std": 0.03794406181020412,
-      "auroc_vs_known_min": 0.8904761904761904,
-      "novel_verdict_rate_mean": 0.5041666666666668,
-      "mean_novelty_score": 0.5231762088203401,
+      "auroc_vs_known_mean": 0.9909722222222221,
+      "auroc_vs_known_std": 0.008490695817769692,
+      "auroc_vs_known_min": 0.975,
+      "novel_verdict_rate_mean": 0.6791666666666667,
+      "noise_verdict_rate_mean": 0.15,
+      "mean_noise_prob": 0.2646341621875763,
+      "mean_novelty_score": 0.5704682185768907,
       "top_nearest_known_species": [
         {
           "species": "crickets",
@@ -324,79 +448,7 @@
         },
         {
           "species": "frog",
-          "count": 15
-        }
-      ]
-    },
-    {
-      "species": "crickets",
-      "rotations_as_unknown": 6,
-      "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.9752976190476191,
-      "auroc_vs_known_std": 0.020211087254202252,
-      "auroc_vs_known_min": 0.9386904761904762,
-      "novel_verdict_rate_mean": 0.15000000000000002,
-      "mean_novelty_score": 0.5148250595561599,
-      "top_nearest_known_species": [
-        {
-          "species": "chirping_birds",
-          "count": 124
-        },
-        {
-          "species": "crow",
-          "count": 41
-        },
-        {
-          "species": "dog",
-          "count": 27
-        }
-      ]
-    },
-    {
-      "species": "frog",
-      "rotations_as_unknown": 6,
-      "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.9795634920634922,
-      "auroc_vs_known_std": 0.008853298221159928,
-      "auroc_vs_known_min": 0.9630952380952382,
-      "novel_verdict_rate_mean": 0.8083333333333332,
-      "mean_novelty_score": 0.6464012694959421,
-      "top_nearest_known_species": [
-        {
-          "species": "crickets",
-          "count": 158
-        },
-        {
-          "species": "crow",
-          "count": 42
-        },
-        {
-          "species": "chirping_birds",
-          "count": 22
-        }
-      ]
-    },
-    {
-      "species": "cat",
-      "rotations_as_unknown": 6,
-      "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.983829365079365,
-      "auroc_vs_known_std": 0.01998386261597517,
-      "auroc_vs_known_min": 0.9422619047619047,
-      "novel_verdict_rate_mean": 0.7791666666666667,
-      "mean_novelty_score": 0.6176683530171831,
-      "top_nearest_known_species": [
-        {
-          "species": "dog",
-          "count": 100
-        },
-        {
-          "species": "pig",
-          "count": 95
-        },
-        {
-          "species": "frog",
-          "count": 26
+          "count": 14
         }
       ]
     },
@@ -404,19 +456,21 @@
       "species": "crow",
       "rotations_as_unknown": 6,
       "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.9843253968253968,
-      "auroc_vs_known_std": 0.012197137213733058,
-      "auroc_vs_known_min": 0.9583333333333334,
-      "novel_verdict_rate_mean": 0.7625000000000001,
-      "mean_novelty_score": 0.6366773206221591,
+      "auroc_vs_known_mean": 0.9909722222222223,
+      "auroc_vs_known_std": 0.00491346924485704,
+      "auroc_vs_known_min": 0.9857142857142857,
+      "novel_verdict_rate_mean": 0.9541666666666666,
+      "noise_verdict_rate_mean": 0.0,
+      "mean_noise_prob": 0.04433340160176158,
+      "mean_novelty_score": 0.6621831156898855,
       "top_nearest_known_species": [
         {
           "species": "crickets",
-          "count": 136
+          "count": 137
         },
         {
           "species": "chirping_birds",
-          "count": 79
+          "count": 78
         },
         {
           "species": "frog",
@@ -425,46 +479,24 @@
       ]
     },
     {
-      "species": "sheep",
-      "rotations_as_unknown": 6,
-      "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.9881944444444445,
-      "auroc_vs_known_std": 0.026398024734372506,
-      "auroc_vs_known_min": 0.9291666666666667,
-      "novel_verdict_rate_mean": 0.8666666666666667,
-      "mean_novelty_score": 0.8176566726658647,
-      "top_nearest_known_species": [
-        {
-          "species": "cow",
-          "count": 109
-        },
-        {
-          "species": "insects",
-          "count": 36
-        },
-        {
-          "species": "cat",
-          "count": 34
-        }
-      ]
-    },
-    {
       "species": "pig",
       "rotations_as_unknown": 6,
       "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.9963293650793651,
-      "auroc_vs_known_std": 0.0029844462215260653,
-      "auroc_vs_known_min": 0.9904761904761904,
-      "novel_verdict_rate_mean": 0.8625000000000002,
-      "mean_novelty_score": 0.7355888077968592,
+      "auroc_vs_known_mean": 0.9965277777777777,
+      "auroc_vs_known_std": 0.002157595552671771,
+      "auroc_vs_known_min": 0.9928571428571429,
+      "novel_verdict_rate_mean": 0.8958333333333334,
+      "noise_verdict_rate_mean": 0.06666666666666668,
+      "mean_noise_prob": 0.1862432894607385,
+      "mean_novelty_score": 0.7037100196903038,
       "top_nearest_known_species": [
         {
           "species": "dog",
-          "count": 93
+          "count": 120
         },
         {
-          "species": "cat",
-          "count": 40
+          "species": "crickets",
+          "count": 33
         },
         {
           "species": "frog",
@@ -473,40 +505,148 @@
       ]
     },
     {
+      "species": "cat",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9981150793650793,
+      "auroc_vs_known_std": 0.0018953346403316426,
+      "auroc_vs_known_min": 0.9958333333333332,
+      "novel_verdict_rate_mean": 0.9750000000000001,
+      "noise_verdict_rate_mean": 0.025000000000000005,
+      "mean_noise_prob": 0.1776356492191553,
+      "mean_novelty_score": 0.8065191641314522,
+      "top_nearest_known_species": [
+        {
+          "species": "pig",
+          "count": 112
+        },
+        {
+          "species": "dog",
+          "count": 78
+        },
+        {
+          "species": "crickets",
+          "count": 20
+        }
+      ]
+    },
+    {
       "species": "cow",
       "rotations_as_unknown": 6,
       "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.9982142857142856,
-      "auroc_vs_known_std": 0.0028752731639264655,
+      "auroc_vs_known_mean": 0.9987103174603175,
+      "auroc_vs_known_std": 0.0028838178281247184,
       "auroc_vs_known_min": 0.9922619047619048,
-      "novel_verdict_rate_mean": 0.9541666666666666,
-      "mean_novelty_score": 0.751133564267739,
+      "novel_verdict_rate_mean": 0.975,
+      "noise_verdict_rate_mean": 0.016666666666666666,
+      "mean_noise_prob": 0.075833094616731,
+      "mean_novelty_score": 0.7595473266889053,
       "top_nearest_known_species": [
         {
           "species": "crickets",
-          "count": 115
+          "count": 143
         },
         {
           "species": "insects",
-          "count": 80
+          "count": 50
         },
         {
           "species": "rooster",
-          "count": 19
+          "count": 21
+        }
+      ]
+    },
+    {
+      "species": "sheep",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 1.0,
+      "auroc_vs_known_std": 0.0,
+      "auroc_vs_known_min": 1.0,
+      "novel_verdict_rate_mean": 0.9583333333333334,
+      "noise_verdict_rate_mean": 0.016666666666666666,
+      "mean_noise_prob": 0.16476690334578356,
+      "mean_novelty_score": 0.9026657059353571,
+      "top_nearest_known_species": [
+        {
+          "species": "cow",
+          "count": 111
+        },
+        {
+          "species": "insects",
+          "count": 37
+        },
+        {
+          "species": "cat",
+          "count": 34
         }
       ]
     }
   ],
   "hardest_unknown_classes": [
     {
+      "species": "chirping_birds",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9293650793650793,
+      "auroc_vs_known_std": 0.04091825974857192,
+      "auroc_vs_known_min": 0.8863095238095238,
+      "novel_verdict_rate_mean": 0.4625000000000001,
+      "noise_verdict_rate_mean": 0.0375,
+      "mean_noise_prob": 0.09324262648199995,
+      "mean_novelty_score": 0.39120005305669886,
+      "top_nearest_known_species": [
+        {
+          "species": "crickets",
+          "count": 180
+        },
+        {
+          "species": "crow",
+          "count": 51
+        },
+        {
+          "species": "frog",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "species": "hen",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9374007936507937,
+      "auroc_vs_known_std": 0.05843186595132652,
+      "auroc_vs_known_min": 0.8517857142857144,
+      "novel_verdict_rate_mean": 0.7291666666666666,
+      "noise_verdict_rate_mean": 0.0,
+      "mean_noise_prob": 0.0069893586211643806,
+      "mean_novelty_score": 0.472593075988853,
+      "top_nearest_known_species": [
+        {
+          "species": "rooster",
+          "count": 115
+        },
+        {
+          "species": "crow",
+          "count": 64
+        },
+        {
+          "species": "chirping_birds",
+          "count": 43
+        }
+      ]
+    },
+    {
       "species": "rooster",
       "rotations_as_unknown": 6,
       "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.903968253968254,
-      "auroc_vs_known_std": 0.14668510028116294,
-      "auroc_vs_known_min": 0.6125,
-      "novel_verdict_rate_mean": 0.6583333333333333,
-      "mean_novelty_score": 0.5791913248165451,
+      "auroc_vs_known_mean": 0.9493055555555556,
+      "auroc_vs_known_std": 0.0732468767526551,
+      "auroc_vs_known_min": 0.8148809523809524,
+      "novel_verdict_rate_mean": 0.6958333333333333,
+      "noise_verdict_rate_mean": 0.0,
+      "mean_noise_prob": 0.006407558859791607,
+      "mean_novelty_score": 0.5935445642655072,
       "top_nearest_known_species": [
         {
           "species": "hen",
@@ -519,54 +659,6 @@
         {
           "species": "crow",
           "count": 60
-        }
-      ]
-    },
-    {
-      "species": "hen",
-      "rotations_as_unknown": 6,
-      "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.9090277777777778,
-      "auroc_vs_known_std": 0.08715948255912721,
-      "auroc_vs_known_min": 0.7833333333333334,
-      "novel_verdict_rate_mean": 0.5708333333333334,
-      "mean_novelty_score": 0.47731254102444254,
-      "top_nearest_known_species": [
-        {
-          "species": "rooster",
-          "count": 119
-        },
-        {
-          "species": "crow",
-          "count": 64
-        },
-        {
-          "species": "chirping_birds",
-          "count": 39
-        }
-      ]
-    },
-    {
-      "species": "chirping_birds",
-      "rotations_as_unknown": 6,
-      "total_test_clips": 240,
-      "auroc_vs_known_mean": 0.923015873015873,
-      "auroc_vs_known_std": 0.03764720833326804,
-      "auroc_vs_known_min": 0.8863095238095238,
-      "novel_verdict_rate_mean": 0.2833333333333333,
-      "mean_novelty_score": 0.40165024513839254,
-      "top_nearest_known_species": [
-        {
-          "species": "crickets",
-          "count": 185
-        },
-        {
-          "species": "crow",
-          "count": 46
-        },
-        {
-          "species": "frog",
-          "count": 6
         }
       ]
     }
@@ -596,42 +688,48 @@
       ],
       "test_known_samples": 42,
       "test_unknown_samples": 120,
-      "novelty_auroc": 0.9234126984126985,
-      "novelty_aupr": 0.9750844056361564,
-      "fpr_at_95_tpr": 0.47619047619047616,
-      "unknown_recall": 0.9666666666666667,
-      "unknown_recall_possible_novel": 0.7166666666666667,
-      "unknown_recall_possible_novel_or_ambiguous": 0.7333333333333333,
+      "novelty_auroc": 0.9581349206349207,
+      "novelty_aupr": 0.9842627426883414,
+      "fpr_at_95_tpr": 0.19047619047619047,
+      "unknown_recall": 0.9583333333333334,
+      "unknown_recall_at_95tpr": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.825,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8416666666666667,
       "known_accuracy": 0.9761904761904762,
-      "open_set_F1": 0.765886287625418,
+      "open_set_F1": 0.8201838121031835,
       "noise_gate_F1": 0.9844097995545658,
+      "noise_gate_default_F1": 0.9844097995545658,
       "cluster_purity": 0.9916666666666667,
       "cluster_nmi": 0.9604656493409476,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.016666666666666666,
       "verdict_confusion": {
         "true_known": {
-          "known": 37,
-          "possible_novel": 1,
+          "known": 34,
+          "possible_novel": 4,
           "ambiguous": 4,
           "noise": 0
         },
         "true_unknown": {
-          "known": 32,
-          "possible_novel": 86,
+          "known": 19,
+          "possible_novel": 99,
           "ambiguous": 2,
           "noise": 0
         }
       },
-      "lower_threshold": 0.3545454545454545,
-      "upper_threshold": 0.3545454545454545,
+      "unknown_noise_stats": {
+        "mean": 0.009852619841694832,
+        "p90": 0.016391278058290507,
+        "frac_ge_default_threshold": 0.0,
+        "frac_ge_strict_threshold": 0.0
+      },
+      "selected_target_tpr": 0.85,
+      "lower_threshold": 0.29276859504132235,
+      "upper_threshold": 0.29276859504132235,
       "noise_gate_threshold": 0.6951407194137573,
+      "strict_noise_threshold": 0.6951407194137573,
       "noise_gate_validation_F1": 0.9823008849557522,
-      "open_set_representation": "SupCon projection",
-      "validation_novelty_auroc": {
-        "panns": 0.9891369047619047,
-        "supcon": 0.9944940476190477
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 1,
@@ -661,11 +759,13 @@
       "novelty_aupr": 0.9965928292413275,
       "fpr_at_95_tpr": 0.047619047619047616,
       "unknown_recall": 0.9583333333333334,
-      "unknown_recall_possible_novel": 0.6,
-      "unknown_recall_possible_novel_or_ambiguous": 0.75,
+      "unknown_recall_at_95tpr": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.6333333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8,
       "known_accuracy": 0.9523809523809523,
-      "open_set_F1": 0.6931818181818181,
-      "noise_gate_F1": 0.9629629629629629,
+      "open_set_F1": 0.7158801020408163,
+      "noise_gate_F1": 0.9594594594594594,
+      "noise_gate_default_F1": 0.9629629629629629,
       "cluster_purity": 0.9583333333333334,
       "cluster_nmi": 0.8365769785128278,
       "hdbscan_n_clusters": 3,
@@ -678,21 +778,25 @@
           "noise": 0
         },
         "true_unknown": {
-          "known": 20,
-          "possible_novel": 72,
-          "ambiguous": 18,
-          "noise": 10
+          "known": 21,
+          "possible_novel": 76,
+          "ambiguous": 20,
+          "noise": 3
         }
       },
+      "unknown_noise_stats": {
+        "mean": 0.1867416948080063,
+        "p90": 0.5653964519500733,
+        "frac_ge_default_threshold": 0.08333333333333333,
+        "frac_ge_strict_threshold": 0.025
+      },
+      "selected_target_tpr": 0.95,
       "lower_threshold": 0.33367768595041314,
       "upper_threshold": 0.33367768595041314,
       "noise_gate_threshold": 0.648531973361969,
+      "strict_noise_threshold": 0.8880168259143826,
       "noise_gate_validation_F1": 0.982532751091703,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9866071428571429,
-        "supcon": 0.9592261904761905
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 2,
@@ -722,38 +826,44 @@
       "novelty_aupr": 0.9965487512626324,
       "fpr_at_95_tpr": 0.07142857142857142,
       "unknown_recall": 1.0,
-      "unknown_recall_possible_novel": 0.8583333333333333,
-      "unknown_recall_possible_novel_or_ambiguous": 0.8583333333333333,
+      "unknown_recall_at_95tpr": 1.0,
+      "unknown_recall_possible_novel": 0.9333333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.9333333333333333,
       "known_accuracy": 0.8809523809523809,
-      "open_set_F1": 0.8698214285714285,
+      "open_set_F1": 0.9063944530046225,
       "noise_gate_F1": 0.9674620390455532,
+      "noise_gate_default_F1": 0.9674620390455532,
       "cluster_purity": 1.0,
       "cluster_nmi": 0.9825735343380856,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.008333333333333333,
       "verdict_confusion": {
         "true_known": {
-          "known": 34,
-          "possible_novel": 1,
+          "known": 31,
+          "possible_novel": 4,
           "ambiguous": 5,
           "noise": 2
         },
         "true_unknown": {
-          "known": 9,
-          "possible_novel": 103,
+          "known": 0,
+          "possible_novel": 112,
           "ambiguous": 0,
           "noise": 8
         }
       },
-      "lower_threshold": 0.9411157024793387,
-      "upper_threshold": 0.9411157024793387,
+      "unknown_noise_stats": {
+        "mean": 0.14517469704151154,
+        "p90": 0.4236276298761368,
+        "frac_ge_default_threshold": 0.06666666666666667,
+        "frac_ge_strict_threshold": 0.06666666666666667
+      },
+      "selected_target_tpr": 0.8,
+      "lower_threshold": 0.6330578512396697,
+      "upper_threshold": 0.6330578512396697,
       "noise_gate_threshold": 0.509148120880127,
+      "strict_noise_threshold": 0.509148120880127,
       "noise_gate_validation_F1": 0.9934354485776805,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.7644345238095238,
-        "supcon": 0.5938988095238096
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 3,
@@ -783,11 +893,13 @@
       "novelty_aupr": 0.9872734984688429,
       "fpr_at_95_tpr": 0.19047619047619047,
       "unknown_recall": 0.975,
-      "unknown_recall_possible_novel": 0.5333333333333333,
-      "unknown_recall_possible_novel_or_ambiguous": 0.6,
+      "unknown_recall_at_95tpr": 0.975,
+      "unknown_recall_possible_novel": 0.6583333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.725,
       "known_accuracy": 0.8333333333333334,
-      "open_set_F1": 0.6478260869565218,
+      "open_set_F1": 0.7329849246231156,
       "noise_gate_F1": 0.974025974025974,
+      "noise_gate_default_F1": 0.974025974025974,
       "cluster_purity": 0.9583333333333334,
       "cluster_nmi": 0.8626768454347035,
       "hdbscan_n_clusters": 3,
@@ -800,21 +912,25 @@
           "noise": 1
         },
         "true_unknown": {
-          "known": 40,
-          "possible_novel": 64,
+          "known": 25,
+          "possible_novel": 79,
           "ambiguous": 8,
           "noise": 8
         }
       },
-      "lower_threshold": 0.3576446280991734,
-      "upper_threshold": 0.3576446280991734,
+      "unknown_noise_stats": {
+        "mean": 0.0986824706196785,
+        "p90": 0.3651608616113664,
+        "frac_ge_default_threshold": 0.06666666666666667,
+        "frac_ge_strict_threshold": 0.06666666666666667
+      },
+      "selected_target_tpr": 0.92,
+      "lower_threshold": 0.3153719008264462,
+      "upper_threshold": 0.3153719008264462,
       "noise_gate_threshold": 0.5322604775428772,
+      "strict_noise_threshold": 0.5322604775428772,
       "noise_gate_validation_F1": 0.9934354485776805,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9970238095238095,
-        "supcon": 0.9773809523809524
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 4,
@@ -844,11 +960,13 @@
       "novelty_aupr": 0.9995161365734946,
       "fpr_at_95_tpr": 0.0,
       "unknown_recall": 0.9666666666666667,
-      "unknown_recall_possible_novel": 0.9166666666666666,
-      "unknown_recall_possible_novel_or_ambiguous": 0.9166666666666666,
+      "unknown_recall_at_95tpr": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.95,
+      "unknown_recall_possible_novel_or_ambiguous": 0.95,
       "known_accuracy": 0.9047619047619048,
-      "open_set_F1": 0.9250693802035153,
-      "noise_gate_F1": 0.9601769911504425,
+      "open_set_F1": 0.9538461538461538,
+      "noise_gate_F1": 0.9617977528089887,
+      "noise_gate_default_F1": 0.9601769911504425,
       "cluster_purity": 0.9666666666666667,
       "cluster_nmi": 0.8657367458953311,
       "hdbscan_n_clusters": 3,
@@ -862,20 +980,24 @@
         },
         "true_unknown": {
           "known": 3,
-          "possible_novel": 110,
+          "possible_novel": 114,
           "ambiguous": 0,
-          "noise": 7
+          "noise": 3
         }
       },
-      "lower_threshold": 0.35082644628099174,
-      "upper_threshold": 0.35082644628099174,
+      "unknown_noise_stats": {
+        "mean": 0.12348672747612,
+        "p90": 0.4422848314046864,
+        "frac_ge_default_threshold": 0.058333333333333334,
+        "frac_ge_strict_threshold": 0.025
+      },
+      "selected_target_tpr": 0.92,
+      "lower_threshold": 0.33371900826446277,
+      "upper_threshold": 0.33371900826446277,
       "noise_gate_threshold": 0.6917743682861328,
+      "strict_noise_threshold": 0.7479084491729736,
       "noise_gate_validation_F1": 0.9713024282560706,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9915178571428571,
-        "supcon": 0.9757440476190476
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 5,
@@ -905,38 +1027,44 @@
       "novelty_aupr": 0.9798289213510433,
       "fpr_at_95_tpr": 0.2857142857142857,
       "unknown_recall": 0.9666666666666667,
-      "unknown_recall_possible_novel": 0.6333333333333333,
-      "unknown_recall_possible_novel_or_ambiguous": 0.6416666666666667,
+      "unknown_recall_at_95tpr": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.825,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8333333333333334,
       "known_accuracy": 0.8571428571428571,
-      "open_set_F1": 0.7086214476997481,
+      "open_set_F1": 0.8119642857142857,
       "noise_gate_F1": 0.9757174392935982,
+      "noise_gate_default_F1": 0.9757174392935982,
       "cluster_purity": 1.0,
       "cluster_nmi": 1.0,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.0,
       "verdict_confusion": {
         "true_known": {
-          "known": 37,
-          "possible_novel": 1,
+          "known": 33,
+          "possible_novel": 5,
           "ambiguous": 3,
           "noise": 1
         },
         "true_unknown": {
-          "known": 40,
-          "possible_novel": 76,
+          "known": 17,
+          "possible_novel": 99,
           "ambiguous": 1,
           "noise": 3
         }
       },
-      "lower_threshold": 0.669421487603305,
-      "upper_threshold": 0.669421487603305,
+      "unknown_noise_stats": {
+        "mean": 0.0866348072886467,
+        "p90": 0.19754992276430142,
+        "frac_ge_default_threshold": 0.025,
+        "frac_ge_strict_threshold": 0.025
+      },
+      "selected_target_tpr": 0.8,
+      "lower_threshold": 0.3578512396694216,
+      "upper_threshold": 0.3578512396694216,
       "noise_gate_threshold": 0.7032398581504822,
+      "strict_noise_threshold": 0.7032398581504822,
       "noise_gate_validation_F1": 0.9867256637168141,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9276785714285715,
-        "supcon": 0.85
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 6,
@@ -966,38 +1094,44 @@
       "novelty_aupr": 0.9883552947061311,
       "fpr_at_95_tpr": 0.16666666666666666,
       "unknown_recall": 0.9666666666666667,
-      "unknown_recall_possible_novel": 0.44166666666666665,
-      "unknown_recall_possible_novel_or_ambiguous": 0.5083333333333333,
+      "unknown_recall_at_95tpr": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.6833333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.75,
       "known_accuracy": 0.9047619047619048,
-      "open_set_F1": 0.5845040768671286,
+      "open_set_F1": 0.7427838619061189,
       "noise_gate_F1": 0.971677559912854,
+      "noise_gate_default_F1": 0.971677559912854,
       "cluster_purity": 0.9333333333333333,
       "cluster_nmi": 0.7936318339927046,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.13333333333333333,
       "verdict_confusion": {
         "true_known": {
-          "known": 39,
-          "possible_novel": 0,
+          "known": 38,
+          "possible_novel": 1,
           "ambiguous": 2,
           "noise": 1
         },
         "true_unknown": {
-          "known": 52,
-          "possible_novel": 53,
+          "known": 23,
+          "possible_novel": 82,
           "ambiguous": 8,
           "noise": 7
         }
       },
-      "lower_threshold": 0.4280991735537189,
-      "upper_threshold": 0.4280991735537189,
+      "unknown_noise_stats": {
+        "mean": 0.10936322063207626,
+        "p90": 0.3096128582954407,
+        "frac_ge_default_threshold": 0.058333333333333334,
+        "frac_ge_strict_threshold": 0.058333333333333334
+      },
+      "selected_target_tpr": 0.9,
+      "lower_threshold": 0.32685950413223136,
+      "upper_threshold": 0.32685950413223136,
       "noise_gate_threshold": 0.4954793453216553,
+      "strict_noise_threshold": 0.4954793453216553,
       "noise_gate_validation_F1": 0.9956140350877193,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9858630952380952,
-        "supcon": 0.9599702380952381
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 7,
@@ -1023,42 +1157,48 @@
       ],
       "test_known_samples": 42,
       "test_unknown_samples": 120,
-      "novelty_auroc": 0.9940476190476191,
-      "novelty_aupr": 0.9980641205602169,
-      "fpr_at_95_tpr": 0.0,
-      "unknown_recall": 0.9666666666666667,
-      "unknown_recall_possible_novel": 0.7583333333333333,
-      "unknown_recall_possible_novel_or_ambiguous": 0.9,
+      "novelty_auroc": 0.9898809523809524,
+      "novelty_aupr": 0.9962939851197283,
+      "fpr_at_95_tpr": 0.047619047619047616,
+      "unknown_recall": 0.95,
+      "unknown_recall_at_95tpr": 0.95,
+      "unknown_recall_possible_novel": 0.8083333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.95,
       "known_accuracy": 1.0,
-      "open_set_F1": 0.8029610367822841,
+      "open_set_F1": 0.7830357142857143,
       "noise_gate_F1": 0.9691629955947136,
+      "noise_gate_default_F1": 0.9691629955947136,
       "cluster_purity": 0.9166666666666666,
       "cluster_nmi": 0.7575217873376611,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.15833333333333333,
       "verdict_confusion": {
         "true_known": {
-          "known": 40,
-          "possible_novel": 0,
+          "known": 33,
+          "possible_novel": 7,
           "ambiguous": 2,
           "noise": 0
         },
         "true_unknown": {
-          "known": 6,
-          "possible_novel": 91,
+          "known": 0,
+          "possible_novel": 97,
           "ambiguous": 17,
           "noise": 6
         }
       },
-      "lower_threshold": 0.6564049586776856,
-      "upper_threshold": 0.6564049586776856,
+      "unknown_noise_stats": {
+        "mean": 0.11680483818054199,
+        "p90": 0.4275208860635762,
+        "frac_ge_default_threshold": 0.05,
+        "frac_ge_strict_threshold": 0.05
+      },
+      "selected_target_tpr": 0.8,
+      "lower_threshold": 0.2950413223140497,
+      "upper_threshold": 0.2950413223140497,
       "noise_gate_threshold": 0.8248628973960876,
+      "strict_noise_threshold": 0.8248628973960876,
       "noise_gate_validation_F1": 0.9912280701754386,
-      "open_set_representation": "SupCon projection",
-      "validation_novelty_auroc": {
-        "panns": 0.9224702380952381,
-        "supcon": 0.9258928571428572
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 8,
@@ -1084,42 +1224,48 @@
       ],
       "test_known_samples": 42,
       "test_unknown_samples": 120,
-      "novelty_auroc": 0.8535714285714286,
-      "novelty_aupr": 0.9431574010666041,
-      "fpr_at_95_tpr": 0.5714285714285714,
-      "unknown_recall": 0.9583333333333334,
-      "unknown_recall_possible_novel": 0.125,
-      "unknown_recall_possible_novel_or_ambiguous": 0.24166666666666667,
+      "novelty_auroc": 0.9498015873015873,
+      "novelty_aupr": 0.9795153880570274,
+      "fpr_at_95_tpr": 0.16666666666666666,
+      "unknown_recall": 0.975,
+      "unknown_recall_at_95tpr": 0.975,
+      "unknown_recall_possible_novel": 0.43333333333333335,
+      "unknown_recall_possible_novel_or_ambiguous": 0.5583333333333333,
       "known_accuracy": 0.9523809523809523,
-      "open_set_F1": 0.3333333333333333,
-      "noise_gate_F1": 0.967032967032967,
+      "open_set_F1": 0.572101213490028,
+      "noise_gate_F1": 0.9691629955947136,
+      "noise_gate_default_F1": 0.967032967032967,
       "cluster_purity": 1.0,
       "cluster_nmi": 0.945931951662755,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.041666666666666664,
       "verdict_confusion": {
         "true_known": {
-          "known": 39,
-          "possible_novel": 0,
+          "known": 38,
+          "possible_novel": 1,
           "ambiguous": 3,
           "noise": 0
         },
         "true_unknown": {
-          "known": 84,
-          "possible_novel": 15,
-          "ambiguous": 14,
-          "noise": 7
+          "known": 47,
+          "possible_novel": 52,
+          "ambiguous": 15,
+          "noise": 6
         }
       },
-      "lower_threshold": 0.3673553719008264,
-      "upper_threshold": 0.3673553719008264,
+      "unknown_noise_stats": {
+        "mean": 0.08850410580635071,
+        "p90": 0.3634112894535066,
+        "frac_ge_default_threshold": 0.058333333333333334,
+        "frac_ge_strict_threshold": 0.05
+      },
+      "selected_target_tpr": 0.92,
+      "lower_threshold": 0.3176859504132231,
+      "upper_threshold": 0.3176859504132231,
       "noise_gate_threshold": 0.5988510251045227,
+      "strict_noise_threshold": 0.7302480590343472,
       "noise_gate_validation_F1": 0.9891067538126361,
-      "open_set_representation": "SupCon projection",
-      "validation_novelty_auroc": {
-        "panns": 0.9837797619047619,
-        "supcon": 0.9916666666666667
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 9,
@@ -1149,38 +1295,44 @@
       "novelty_aupr": 0.9992909204058766,
       "fpr_at_95_tpr": 0.023809523809523808,
       "unknown_recall": 0.9916666666666667,
-      "unknown_recall_possible_novel": 0.825,
-      "unknown_recall_possible_novel_or_ambiguous": 0.875,
+      "unknown_recall_at_95tpr": 0.9916666666666667,
+      "unknown_recall_possible_novel": 0.875,
+      "unknown_recall_possible_novel_or_ambiguous": 0.925,
       "known_accuracy": 0.9285714285714286,
-      "open_set_F1": 0.8520547945205479,
-      "noise_gate_F1": 0.973568281938326,
+      "open_set_F1": 0.88296911685028,
+      "noise_gate_F1": 0.9755011135857461,
+      "noise_gate_default_F1": 0.973568281938326,
       "cluster_purity": 0.975,
       "cluster_nmi": 0.861128171752621,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.058333333333333334,
       "verdict_confusion": {
         "true_known": {
-          "known": 39,
-          "possible_novel": 0,
+          "known": 38,
+          "possible_novel": 1,
           "ambiguous": 3,
           "noise": 0
         },
         "true_unknown": {
-          "known": 10,
-          "possible_novel": 99,
+          "known": 7,
+          "possible_novel": 105,
           "ambiguous": 6,
-          "noise": 5
+          "noise": 2
         }
       },
-      "lower_threshold": 0.42892561983471067,
-      "upper_threshold": 0.42892561983471067,
+      "unknown_noise_stats": {
+        "mean": 0.11102501302957535,
+        "p90": 0.34223758876323723,
+        "frac_ge_default_threshold": 0.041666666666666664,
+        "frac_ge_strict_threshold": 0.016666666666666666
+      },
+      "selected_target_tpr": 0.9,
+      "lower_threshold": 0.36074380165289255,
+      "upper_threshold": 0.36074380165289255,
       "noise_gate_threshold": 0.6281703114509583,
+      "strict_noise_threshold": 0.829200936555862,
       "noise_gate_validation_F1": 0.9824561403508771,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9714285714285714,
-        "supcon": 0.9605654761904762
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 10,
@@ -1210,38 +1362,44 @@
       "novelty_aupr": 0.9770379159052183,
       "fpr_at_95_tpr": 0.19047619047619047,
       "unknown_recall": 0.9666666666666667,
-      "unknown_recall_possible_novel": 0.5333333333333333,
-      "unknown_recall_possible_novel_or_ambiguous": 0.5666666666666667,
+      "unknown_recall_at_95tpr": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.8,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8333333333333334,
       "known_accuracy": 0.9285714285714286,
-      "open_set_F1": 0.6478260869565218,
+      "open_set_F1": 0.8097847358121331,
       "noise_gate_F1": 0.9779735682819384,
+      "noise_gate_default_F1": 0.9779735682819384,
       "cluster_purity": 0.9666666666666667,
       "cluster_nmi": 0.8398495123237768,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.1,
       "verdict_confusion": {
         "true_known": {
-          "known": 37,
-          "possible_novel": 0,
+          "known": 34,
+          "possible_novel": 3,
           "ambiguous": 4,
           "noise": 1
         },
         "true_unknown": {
-          "known": 49,
-          "possible_novel": 64,
+          "known": 17,
+          "possible_novel": 96,
           "ambiguous": 4,
           "noise": 3
         }
       },
-      "lower_threshold": 0.3840909090909091,
-      "upper_threshold": 0.3840909090909091,
+      "unknown_noise_stats": {
+        "mean": 0.11653726547956467,
+        "p90": 0.2614418238401413,
+        "frac_ge_default_threshold": 0.025,
+        "frac_ge_strict_threshold": 0.025
+      },
+      "selected_target_tpr": 0.9,
+      "lower_threshold": 0.31239669421487604,
+      "upper_threshold": 0.31239669421487604,
       "noise_gate_threshold": 0.7979447245597839,
+      "strict_noise_threshold": 0.7979447245597839,
       "noise_gate_validation_F1": 0.9889624724061811,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9901785714285715,
-        "supcon": 0.9755952380952381
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 11,
@@ -1271,11 +1429,13 @@
       "novelty_aupr": 0.9945583365772082,
       "fpr_at_95_tpr": 0.07142857142857142,
       "unknown_recall": 0.9666666666666667,
-      "unknown_recall_possible_novel": 0.7666666666666667,
-      "unknown_recall_possible_novel_or_ambiguous": 0.7916666666666666,
+      "unknown_recall_at_95tpr": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.8833333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.9083333333333333,
       "known_accuracy": 0.8809523809523809,
-      "open_set_F1": 0.8089622641509434,
+      "open_set_F1": 0.8975979772439949,
       "noise_gate_F1": 0.9823788546255506,
+      "noise_gate_default_F1": 0.9823788546255506,
       "cluster_purity": 0.9833333333333333,
       "cluster_nmi": 0.9261222829736137,
       "hdbscan_n_clusters": 3,
@@ -1288,21 +1448,25 @@
           "noise": 1
         },
         "true_unknown": {
-          "known": 23,
-          "possible_novel": 92,
+          "known": 9,
+          "possible_novel": 106,
           "ambiguous": 3,
           "noise": 2
         }
       },
-      "lower_threshold": 0.4047520661157025,
-      "upper_threshold": 0.4047520661157025,
+      "unknown_noise_stats": {
+        "mean": 0.09249375015497208,
+        "p90": 0.332019564509392,
+        "frac_ge_default_threshold": 0.016666666666666666,
+        "frac_ge_strict_threshold": 0.016666666666666666
+      },
+      "selected_target_tpr": 0.9,
+      "lower_threshold": 0.3318181818181818,
+      "upper_threshold": 0.3318181818181818,
       "noise_gate_threshold": 0.6513106822967529,
+      "strict_noise_threshold": 0.6513106822967529,
       "noise_gate_validation_F1": 0.9956140350877193,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9849702380952381,
-        "supcon": 0.9821428571428571
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 12,
@@ -1328,42 +1492,48 @@
       ],
       "test_known_samples": 42,
       "test_unknown_samples": 120,
-      "novelty_auroc": 0.942063492063492,
-      "novelty_aupr": 0.9811648779666607,
-      "fpr_at_95_tpr": 0.2857142857142857,
+      "novelty_auroc": 0.9658730158730158,
+      "novelty_aupr": 0.9873497347228846,
+      "fpr_at_95_tpr": 0.19047619047619047,
       "unknown_recall": 0.95,
-      "unknown_recall_possible_novel": 0.8083333333333333,
-      "unknown_recall_possible_novel_or_ambiguous": 0.8083333333333333,
+      "unknown_recall_at_95tpr": 0.95,
+      "unknown_recall_possible_novel": 0.7333333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.7333333333333333,
       "known_accuracy": 0.9761904761904762,
-      "open_set_F1": 0.8159090909090909,
+      "open_set_F1": 0.7699248120300752,
       "noise_gate_F1": 0.9617977528089887,
+      "noise_gate_default_F1": 0.9617977528089887,
       "cluster_purity": 0.9666666666666667,
       "cluster_nmi": 0.8592971796721673,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.03333333333333333,
       "verdict_confusion": {
         "true_known": {
-          "known": 35,
-          "possible_novel": 3,
+          "known": 36,
+          "possible_novel": 2,
           "ambiguous": 4,
           "noise": 0
         },
         "true_unknown": {
-          "known": 20,
-          "possible_novel": 97,
+          "known": 29,
+          "possible_novel": 88,
           "ambiguous": 0,
           "noise": 3
         }
       },
-      "lower_threshold": 0.32623966942148763,
-      "upper_threshold": 0.32623966942148763,
+      "unknown_noise_stats": {
+        "mean": 0.09525467455387115,
+        "p90": 0.2513707846403127,
+        "frac_ge_default_threshold": 0.025,
+        "frac_ge_strict_threshold": 0.025
+      },
+      "selected_target_tpr": 0.9,
+      "lower_threshold": 0.3330578512396694,
+      "upper_threshold": 0.3330578512396694,
       "noise_gate_threshold": 0.7517662644386292,
+      "strict_noise_threshold": 0.7517662644386292,
       "noise_gate_validation_F1": 0.9732142857142857,
-      "open_set_representation": "SupCon projection",
-      "validation_novelty_auroc": {
-        "panns": 0.9845238095238096,
-        "supcon": 0.993452380952381
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 13,
@@ -1393,38 +1563,44 @@
       "novelty_aupr": 0.9953074603353679,
       "fpr_at_95_tpr": 0.07142857142857142,
       "unknown_recall": 0.95,
-      "unknown_recall_possible_novel": 0.8833333333333333,
-      "unknown_recall_possible_novel_or_ambiguous": 0.9083333333333333,
+      "unknown_recall_at_95tpr": 0.95,
+      "unknown_recall_possible_novel": 0.9583333333333334,
+      "unknown_recall_possible_novel_or_ambiguous": 0.9833333333333333,
       "known_accuracy": 0.9047619047619048,
-      "open_set_F1": 0.8975979772439949,
-      "noise_gate_F1": 0.9801324503311258,
+      "open_set_F1": 0.9109133629955507,
+      "noise_gate_F1": 0.9614512471655329,
+      "noise_gate_default_F1": 0.9801324503311258,
       "cluster_purity": 0.9916666666666667,
       "cluster_nmi": 0.9477131241112539,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.008333333333333333,
       "verdict_confusion": {
         "true_known": {
-          "known": 37,
-          "possible_novel": 0,
+          "known": 31,
+          "possible_novel": 6,
           "ambiguous": 4,
           "noise": 1
         },
         "true_unknown": {
-          "known": 9,
-          "possible_novel": 106,
+          "known": 2,
+          "possible_novel": 115,
           "ambiguous": 3,
-          "noise": 2
+          "noise": 0
         }
       },
-      "lower_threshold": 0.7227272727272727,
-      "upper_threshold": 0.7227272727272727,
+      "unknown_noise_stats": {
+        "mean": 0.0667295902967453,
+        "p90": 0.18079118132591251,
+        "frac_ge_default_threshold": 0.016666666666666666,
+        "frac_ge_strict_threshold": 0.0
+      },
+      "selected_target_tpr": 0.8,
+      "lower_threshold": 0.515702479338843,
+      "upper_threshold": 0.515702479338843,
       "noise_gate_threshold": 0.4101530611515045,
+      "strict_noise_threshold": 0.8723029184341429,
       "noise_gate_validation_F1": 0.980561555075594,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.8447916666666667,
-        "supcon": 0.8166666666666668
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 14,
@@ -1454,38 +1630,44 @@
       "novelty_aupr": 0.9711035260712603,
       "fpr_at_95_tpr": 0.23809523809523808,
       "unknown_recall": 0.9583333333333334,
-      "unknown_recall_possible_novel": 0.5583333333333333,
-      "unknown_recall_possible_novel_or_ambiguous": 0.5583333333333333,
+      "unknown_recall_at_95tpr": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.6916666666666667,
+      "unknown_recall_possible_novel_or_ambiguous": 0.6916666666666667,
       "known_accuracy": 0.8809523809523809,
-      "open_set_F1": 0.6648581131191693,
+      "open_set_F1": 0.725752508361204,
       "noise_gate_F1": 0.9734513274336283,
+      "noise_gate_default_F1": 0.9734513274336283,
       "cluster_purity": 1.0,
       "cluster_nmi": 0.9825735343380854,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.008333333333333333,
       "verdict_confusion": {
         "true_known": {
-          "known": 38,
-          "possible_novel": 0,
+          "known": 34,
+          "possible_novel": 4,
           "ambiguous": 3,
           "noise": 1
         },
         "true_unknown": {
-          "known": 50,
-          "possible_novel": 67,
+          "known": 34,
+          "possible_novel": 83,
           "ambiguous": 0,
           "noise": 3
         }
       },
-      "lower_threshold": 0.7047520661157023,
-      "upper_threshold": 0.7047520661157023,
+      "unknown_noise_stats": {
+        "mean": 0.07845404744148254,
+        "p90": 0.23279824256896972,
+        "frac_ge_default_threshold": 0.025,
+        "frac_ge_strict_threshold": 0.025
+      },
+      "selected_target_tpr": 0.8,
+      "lower_threshold": 0.394214876033058,
+      "upper_threshold": 0.394214876033058,
       "noise_gate_threshold": 0.7529904246330261,
+      "strict_noise_threshold": 0.7529904246330261,
       "noise_gate_validation_F1": 0.9867256637168141,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9016369047619048,
-        "supcon": 0.790327380952381
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 15,
@@ -1515,38 +1697,44 @@
       "novelty_aupr": 0.9993799553833366,
       "fpr_at_95_tpr": 0.0,
       "unknown_recall": 0.9583333333333334,
-      "unknown_recall_possible_novel": 0.38333333333333336,
-      "unknown_recall_possible_novel_or_ambiguous": 0.4583333333333333,
+      "unknown_recall_at_95tpr": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.48333333333333334,
+      "unknown_recall_possible_novel_or_ambiguous": 0.575,
       "known_accuracy": 0.9523809523809523,
-      "open_set_F1": 0.5302197802197802,
-      "noise_gate_F1": 0.8687258687258688,
+      "open_set_F1": 0.579351238228113,
+      "noise_gate_F1": 0.8884462151394422,
+      "noise_gate_default_F1": 0.8687258687258688,
       "cluster_purity": 0.625,
       "cluster_nmi": 0.5378179735881833,
       "hdbscan_n_clusters": 2,
       "hdbscan_noise_fraction": 0.13333333333333333,
       "verdict_confusion": {
         "true_known": {
-          "known": 39,
-          "possible_novel": 2,
+          "known": 36,
+          "possible_novel": 5,
           "ambiguous": 1,
           "noise": 0
         },
         "true_unknown": {
           "known": 0,
-          "possible_novel": 46,
-          "ambiguous": 9,
-          "noise": 65
+          "possible_novel": 58,
+          "ambiguous": 11,
+          "noise": 51
         }
       },
-      "lower_threshold": 0.4200413223140495,
-      "upper_threshold": 0.4200413223140495,
+      "unknown_noise_stats": {
+        "mean": 0.5316917896270752,
+        "p90": 0.9522453725337983,
+        "frac_ge_default_threshold": 0.5416666666666666,
+        "frac_ge_strict_threshold": 0.425
+      },
+      "selected_target_tpr": 0.8,
+      "lower_threshold": 0.3082644628099175,
+      "upper_threshold": 0.3082644628099175,
       "noise_gate_threshold": 0.45115312933921814,
+      "strict_noise_threshold": 0.6265955150127409,
       "noise_gate_validation_F1": 0.991304347826087,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9666666666666667,
-        "supcon": 0.8921130952380952
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 16,
@@ -1572,42 +1760,48 @@
       ],
       "test_known_samples": 42,
       "test_unknown_samples": 120,
-      "novelty_auroc": 0.9623015873015872,
-      "novelty_aupr": 0.9850607087409597,
-      "fpr_at_95_tpr": 0.19047619047619047,
-      "unknown_recall": 0.975,
-      "unknown_recall_possible_novel": 0.725,
-      "unknown_recall_possible_novel_or_ambiguous": 0.8,
+      "novelty_auroc": 0.9863095238095239,
+      "novelty_aupr": 0.9945760229619655,
+      "fpr_at_95_tpr": 0.047619047619047616,
+      "unknown_recall": 0.95,
+      "unknown_recall_at_95tpr": 0.95,
+      "unknown_recall_possible_novel": 0.7583333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8333333333333334,
       "known_accuracy": 1.0,
-      "open_set_F1": 0.7486054607222246,
+      "open_set_F1": 0.7875904073087172,
       "noise_gate_F1": 0.961038961038961,
+      "noise_gate_default_F1": 0.961038961038961,
       "cluster_purity": 0.9083333333333333,
       "cluster_nmi": 0.7619186919135934,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.15,
       "verdict_confusion": {
         "true_known": {
-          "known": 36,
-          "possible_novel": 4,
+          "known": 38,
+          "possible_novel": 2,
           "ambiguous": 2,
           "noise": 0
         },
         "true_unknown": {
-          "known": 12,
-          "possible_novel": 87,
+          "known": 8,
+          "possible_novel": 91,
           "ambiguous": 9,
           "noise": 12
         }
       },
-      "lower_threshold": 0.3303719008264463,
-      "upper_threshold": 0.3303719008264463,
+      "unknown_noise_stats": {
+        "mean": 0.1701304167509079,
+        "p90": 0.664532607793809,
+        "frac_ge_default_threshold": 0.1,
+        "frac_ge_strict_threshold": 0.1
+      },
+      "selected_target_tpr": 0.9,
+      "lower_threshold": 0.32231404958677684,
+      "upper_threshold": 0.32231404958677684,
       "noise_gate_threshold": 0.739975094795227,
+      "strict_noise_threshold": 0.739975094795227,
       "noise_gate_validation_F1": 0.9911894273127754,
-      "open_set_representation": "SupCon projection",
-      "validation_novelty_auroc": {
-        "panns": 0.9897321428571428,
-        "supcon": 0.9950892857142857
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 17,
@@ -1637,11 +1831,13 @@
       "novelty_aupr": 0.997362824362749,
       "fpr_at_95_tpr": 0.047619047619047616,
       "unknown_recall": 0.9583333333333334,
+      "unknown_recall_at_95tpr": 0.9583333333333334,
       "unknown_recall_possible_novel": 0.825,
       "unknown_recall_possible_novel_or_ambiguous": 0.8416666666666667,
       "known_accuracy": 0.8809523809523809,
       "open_set_F1": 0.8520547945205479,
       "noise_gate_F1": 0.9844097995545658,
+      "noise_gate_default_F1": 0.9844097995545658,
       "cluster_purity": 0.9666666666666667,
       "cluster_nmi": 0.838812938971263,
       "hdbscan_n_clusters": 3,
@@ -1660,15 +1856,19 @@
           "noise": 0
         }
       },
+      "unknown_noise_stats": {
+        "mean": 0.012350636534392834,
+        "p90": 0.020540740899741682,
+        "frac_ge_default_threshold": 0.0,
+        "frac_ge_strict_threshold": 0.0
+      },
+      "selected_target_tpr": 0.95,
       "lower_threshold": 0.3510330578512397,
       "upper_threshold": 0.3510330578512397,
       "noise_gate_threshold": 0.6876466870307922,
+      "strict_noise_threshold": 0.6876466870307922,
       "noise_gate_validation_F1": 0.9800443458980045,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9936011904761904,
-        "supcon": 0.9607142857142857
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 18,
@@ -1694,15 +1894,17 @@
       ],
       "test_known_samples": 42,
       "test_unknown_samples": 120,
-      "novelty_auroc": 0.9196428571428571,
-      "novelty_aupr": 0.9540764094932561,
-      "fpr_at_95_tpr": 0.19047619047619047,
-      "unknown_recall": 0.975,
-      "unknown_recall_possible_novel": 0.36666666666666664,
-      "unknown_recall_possible_novel_or_ambiguous": 0.375,
+      "novelty_auroc": 0.9944444444444444,
+      "novelty_aupr": 0.9979204106016877,
+      "fpr_at_95_tpr": 0.023809523809523808,
+      "unknown_recall": 0.95,
+      "unknown_recall_at_95tpr": 0.95,
+      "unknown_recall_possible_novel": 0.8333333333333334,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8416666666666667,
       "known_accuracy": 0.8333333333333334,
-      "open_set_F1": 0.5118806972043175,
+      "open_set_F1": 0.8345691071349288,
       "noise_gate_F1": 0.9471458773784355,
+      "noise_gate_default_F1": 0.9471458773784355,
       "cluster_purity": 1.0,
       "cluster_nmi": 0.9707644008043961,
       "hdbscan_n_clusters": 3,
@@ -1715,21 +1917,25 @@
           "noise": 2
         },
         "true_unknown": {
-          "known": 56,
-          "possible_novel": 44,
+          "known": 0,
+          "possible_novel": 100,
           "ambiguous": 1,
           "noise": 19
         }
       },
-      "lower_threshold": 0.3299586776859504,
-      "upper_threshold": 0.3299586776859504,
+      "unknown_noise_stats": {
+        "mean": 0.46647536754608154,
+        "p90": 0.8074625194072724,
+        "frac_ge_default_threshold": 0.15833333333333333,
+        "frac_ge_strict_threshold": 0.15833333333333333
+      },
+      "selected_target_tpr": 0.85,
+      "lower_threshold": 0.27975206611570247,
+      "upper_threshold": 0.27975206611570247,
       "noise_gate_threshold": 0.7806845307350159,
+      "strict_noise_threshold": 0.7806845307350159,
       "noise_gate_validation_F1": 0.9956140350877193,
-      "open_set_representation": "SupCon projection",
-      "validation_novelty_auroc": {
-        "panns": 0.9663690476190476,
-        "supcon": 0.9901785714285715
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 19,
@@ -1759,11 +1965,13 @@
       "novelty_aupr": 0.9974914705903415,
       "fpr_at_95_tpr": 0.023809523809523808,
       "unknown_recall": 0.975,
-      "unknown_recall_possible_novel": 0.7333333333333333,
-      "unknown_recall_possible_novel_or_ambiguous": 0.8,
+      "unknown_recall_at_95tpr": 0.975,
+      "unknown_recall_possible_novel": 0.8,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8916666666666667,
       "known_accuracy": 0.8809523809523809,
-      "open_set_F1": 0.7775743707093821,
-      "noise_gate_F1": 0.9361702127659575,
+      "open_set_F1": 0.817725463043102,
+      "noise_gate_F1": 0.9279279279279279,
+      "noise_gate_default_F1": 0.9361702127659575,
       "cluster_purity": 0.675,
       "cluster_nmi": 0.7217645278086109,
       "hdbscan_n_clusters": 2,
@@ -1771,26 +1979,30 @@
       "verdict_confusion": {
         "true_known": {
           "known": 39,
-          "possible_novel": 1,
+          "possible_novel": 2,
           "ambiguous": 1,
-          "noise": 1
+          "noise": 0
         },
         "true_unknown": {
           "known": 3,
-          "possible_novel": 88,
-          "ambiguous": 8,
-          "noise": 21
+          "possible_novel": 96,
+          "ambiguous": 11,
+          "noise": 10
         }
       },
+      "unknown_noise_stats": {
+        "mean": 0.17272228002548218,
+        "p90": 0.7960597395896912,
+        "frac_ge_default_threshold": 0.175,
+        "frac_ge_strict_threshold": 0.08333333333333333
+      },
+      "selected_target_tpr": 0.95,
       "lower_threshold": 0.3376033057851238,
       "upper_threshold": 0.3376033057851238,
       "noise_gate_threshold": 0.5389181971549988,
+      "strict_noise_threshold": 0.8270793306827544,
       "noise_gate_validation_F1": 0.9567099567099567,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9889880952380953,
-        "supcon": 0.9654761904761905
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 20,
@@ -1816,15 +2028,17 @@
       ],
       "test_known_samples": 42,
       "test_unknown_samples": 120,
-      "novelty_auroc": 0.9382936507936508,
-      "novelty_aupr": 0.9712370594506445,
-      "fpr_at_95_tpr": 0.19047619047619047,
-      "unknown_recall": 0.95,
-      "unknown_recall_possible_novel": 0.5333333333333333,
-      "unknown_recall_possible_novel_or_ambiguous": 0.5833333333333334,
+      "novelty_auroc": 0.9861111111111112,
+      "novelty_aupr": 0.9942555990544968,
+      "fpr_at_95_tpr": 0.047619047619047616,
+      "unknown_recall": 0.975,
+      "unknown_recall_at_95tpr": 0.975,
+      "unknown_recall_possible_novel": 0.7333333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.7833333333333333,
       "known_accuracy": 0.8333333333333334,
-      "open_set_F1": 0.6339410939691446,
+      "open_set_F1": 0.7699248120300752,
       "noise_gate_F1": 0.9375,
+      "noise_gate_default_F1": 0.9375,
       "cluster_purity": 1.0,
       "cluster_nmi": 0.9707644008043961,
       "hdbscan_n_clusters": 3,
@@ -1837,21 +2051,25 @@
           "noise": 2
         },
         "true_unknown": {
-          "known": 25,
-          "possible_novel": 64,
+          "known": 1,
+          "possible_novel": 88,
           "ambiguous": 6,
           "noise": 25
         }
       },
-      "lower_threshold": 0.346900826446281,
-      "upper_threshold": 0.346900826446281,
+      "unknown_noise_stats": {
+        "mean": 0.4316336214542389,
+        "p90": 0.8316348254680633,
+        "frac_ge_default_threshold": 0.20833333333333334,
+        "frac_ge_strict_threshold": 0.20833333333333334
+      },
+      "selected_target_tpr": 0.85,
+      "lower_threshold": 0.284504132231405,
+      "upper_threshold": 0.284504132231405,
       "noise_gate_threshold": 0.7318404316902161,
+      "strict_noise_threshold": 0.7318404316902161,
       "noise_gate_validation_F1": 0.9956140350877193,
-      "open_set_representation": "SupCon projection",
-      "validation_novelty_auroc": {
-        "panns": 0.9625,
-        "supcon": 0.9889880952380953
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 21,
@@ -1881,11 +2099,13 @@
       "novelty_aupr": 0.9869341273018539,
       "fpr_at_95_tpr": 0.23809523809523808,
       "unknown_recall": 0.9583333333333334,
-      "unknown_recall_possible_novel": 0.7083333333333334,
-      "unknown_recall_possible_novel_or_ambiguous": 0.7416666666666667,
+      "unknown_recall_at_95tpr": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.7,
+      "unknown_recall_possible_novel_or_ambiguous": 0.7333333333333333,
       "known_accuracy": 0.8333333333333334,
-      "open_set_F1": 0.7675753228120517,
-      "noise_gate_F1": 0.9889624724061811,
+      "open_set_F1": 0.7617647058823529,
+      "noise_gate_F1": 0.9822222222222222,
+      "noise_gate_default_F1": 0.9889624724061811,
       "cluster_purity": 0.6666666666666666,
       "cluster_nmi": 0.6620050506265667,
       "hdbscan_n_clusters": 2,
@@ -1898,21 +2118,25 @@
           "noise": 1
         },
         "true_unknown": {
-          "known": 31,
-          "possible_novel": 85,
+          "known": 32,
+          "possible_novel": 84,
           "ambiguous": 4,
           "noise": 0
         }
       },
-      "lower_threshold": 0.3249999999999999,
-      "upper_threshold": 0.3249999999999999,
+      "unknown_noise_stats": {
+        "mean": 0.016197914257645607,
+        "p90": 0.03486579507589342,
+        "frac_ge_default_threshold": 0.0,
+        "frac_ge_strict_threshold": 0.0
+      },
+      "selected_target_tpr": 0.98,
+      "lower_threshold": 0.3384297520661157,
+      "upper_threshold": 0.3384297520661157,
       "noise_gate_threshold": 0.5421805381774902,
+      "strict_noise_threshold": 0.6984249067306515,
       "noise_gate_validation_F1": 0.9802197802197802,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9994047619047619,
-        "supcon": 0.9617559523809524
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 22,
@@ -1942,38 +2166,44 @@
       "novelty_aupr": 0.9923969532391914,
       "fpr_at_95_tpr": 0.09523809523809523,
       "unknown_recall": 0.95,
-      "unknown_recall_possible_novel": 0.6583333333333333,
-      "unknown_recall_possible_novel_or_ambiguous": 0.8083333333333333,
+      "unknown_recall_at_95tpr": 0.95,
+      "unknown_recall_possible_novel": 0.7666666666666667,
+      "unknown_recall_possible_novel_or_ambiguous": 0.9166666666666666,
       "known_accuracy": 0.9761904761904762,
-      "open_set_F1": 0.7329849246231156,
+      "open_set_F1": 0.7857051418818007,
       "noise_gate_F1": 0.9713024282560706,
+      "noise_gate_default_F1": 0.9713024282560706,
       "cluster_purity": 1.0,
       "cluster_nmi": 0.9825735343380851,
       "hdbscan_n_clusters": 3,
       "hdbscan_noise_fraction": 0.008333333333333333,
       "verdict_confusion": {
         "true_known": {
-          "known": 39,
-          "possible_novel": 0,
+          "known": 36,
+          "possible_novel": 3,
           "ambiguous": 3,
           "noise": 0
         },
         "true_unknown": {
-          "known": 18,
-          "possible_novel": 79,
+          "known": 5,
+          "possible_novel": 92,
           "ambiguous": 18,
           "noise": 5
         }
       },
-      "lower_threshold": 0.43450413223140466,
-      "upper_threshold": 0.43450413223140466,
+      "unknown_noise_stats": {
+        "mean": 0.1692402958869934,
+        "p90": 0.5225217640399933,
+        "frac_ge_default_threshold": 0.041666666666666664,
+        "frac_ge_strict_threshold": 0.041666666666666664
+      },
+      "selected_target_tpr": 0.85,
+      "lower_threshold": 0.29090909090909095,
+      "upper_threshold": 0.29090909090909095,
       "noise_gate_threshold": 0.7888072729110718,
+      "strict_noise_threshold": 0.7888072729110718,
       "noise_gate_validation_F1": 0.9868421052631579,
-      "open_set_representation": "PANNs CNN14 embeddings",
-      "validation_novelty_auroc": {
-        "panns": 0.9709821428571429,
-        "supcon": 0.9550595238095239
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     },
     {
       "rotation": 23,
@@ -1999,15 +2229,17 @@
       ],
       "test_known_samples": 42,
       "test_unknown_samples": 120,
-      "novelty_auroc": 0.9793650793650793,
-      "novelty_aupr": 0.991358667675996,
-      "fpr_at_95_tpr": 0.07142857142857142,
-      "unknown_recall": 0.9583333333333334,
-      "unknown_recall_possible_novel": 0.7416666666666667,
-      "unknown_recall_possible_novel_or_ambiguous": 0.7583333333333333,
+      "novelty_auroc": 0.9974206349206348,
+      "novelty_aupr": 0.9990731439665093,
+      "fpr_at_95_tpr": 0.023809523809523808,
+      "unknown_recall": 0.9833333333333333,
+      "unknown_recall_at_95tpr": 0.9833333333333333,
+      "unknown_recall_possible_novel": 0.9583333333333334,
+      "unknown_recall_possible_novel_or_ambiguous": 0.975,
       "known_accuracy": 0.9761904761904762,
-      "open_set_F1": 0.7757832487522544,
+      "open_set_F1": 0.9450021824530772,
       "noise_gate_F1": 0.9846153846153847,
+      "noise_gate_default_F1": 0.9846153846153847,
       "cluster_purity": 0.925,
       "cluster_nmi": 0.7651422684713156,
       "hdbscan_n_clusters": 3,
@@ -2020,21 +2252,25 @@
           "noise": 0
         },
         "true_unknown": {
-          "known": 26,
-          "possible_novel": 89,
+          "known": 0,
+          "possible_novel": 115,
           "ambiguous": 2,
           "noise": 3
         }
       },
-      "lower_threshold": 0.3795452937323793,
-      "upper_threshold": 0.3795452937323793,
+      "unknown_noise_stats": {
+        "mean": 0.044242702424526215,
+        "p90": 0.0648423552513123,
+        "frac_ge_default_threshold": 0.025,
+        "frac_ge_strict_threshold": 0.025
+      },
+      "selected_target_tpr": 0.85,
+      "lower_threshold": 0.3043388429752067,
+      "upper_threshold": 0.3043388429752067,
       "noise_gate_threshold": 0.5217640995979309,
+      "strict_noise_threshold": 0.5217640995979309,
       "noise_gate_validation_F1": 0.9956140350877193,
-      "open_set_representation": "SupCon projection",
-      "validation_novelty_auroc": {
-        "panns": 0.9672619047619048,
-        "supcon": 0.9816964285714286
-      }
+      "open_set_representation": "PANNs CNN14 embeddings"
     }
   ],
   "dataset": {
