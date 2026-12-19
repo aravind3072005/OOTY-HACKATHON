@@ -49,6 +49,26 @@ def _serialize(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True)
 
 
+def compute_hierarchical_novelty(
+    class_probabilities: np.ndarray,
+    class_families: Sequence[Optional[str]],
+) -> np.ndarray:
+    """Return P_family_max * (1 - P_species_max), high when family is clear but species is not."""
+    probs = np.asarray(class_probabilities, dtype=float)
+    if probs.ndim != 2 or probs.shape[1] != len(class_families):
+        raise ValueError("class_probabilities columns must align with class_families")
+    family_groups: Dict[str, List[int]] = {}
+    for idx, fam in enumerate(class_families):
+        key = str(fam) if fam else f"__unknown_fam_{idx}"
+        family_groups.setdefault(key, []).append(idx)
+    family_probs = np.column_stack([
+        probs[:, indices].sum(axis=1) for indices in family_groups.values()
+    ])
+    p_family_max = np.max(family_probs, axis=1)
+    p_species_max = np.max(probs, axis=1)
+    return np.clip(p_family_max * (1.0 - p_species_max), 0.0, 1.0)
+
+
 def calibrate_quality_and_noise_thresholds(
     val_quality: np.ndarray,
     val_noise: np.ndarray,
@@ -116,6 +136,10 @@ def predict_images(
             raise ValueError("Inference embedding dimension does not match the saved species head.")
         quality_threshold = float(head_info.get("quality_threshold", getattr(model, "quality_threshold", 0.35)))
         noise_threshold = float(head_info.get("noise_threshold", getattr(model, "noise_threshold", 0.50)))
+        weight_hier = float(bundle.get("weight_hier", 0.0))
+        ref_hier = bundle.get("ref_hier")
+        novelty_cutoff = bundle.get("novelty_cutoff")
+        class_families = bundle.get("class_families")
     else:
         if not train_idx:
             raise ValueError("Labeled mode needs training observations; use class folders or a label CSV.")
@@ -174,19 +198,6 @@ def predict_images(
             val_known_logits=logits[val_idx],
             val_unknown_logits=logits[unknown_val_idx],
         )
-        if model_path is not None:
-            try:
-                import joblib
-            except ImportError as exc:
-                raise ImportError("Saving a reusable species head requires joblib.") from exc
-            Path(model_path).parent.mkdir(parents=True, exist_ok=True)
-            joblib.dump({
-                "classifier": classifier,
-                "class_names": class_names.tolist(),
-                "temperature": temperature,
-                "open_set": model,
-                "head_info": head_info,
-            }, model_path)
     batch_size = 512
     score_parts: Dict[str, List[np.ndarray]] = {
         "knn": [], "maha": [], "energy": [], "msp": [], "combined": [],
@@ -214,6 +225,67 @@ def predict_images(
     decided = np.concatenate(decide_parts)
     class_probabilities = _softmax(logits, temperature)
     class_probabilities = class_probabilities[:, :len(class_names)]
+
+    if not is_unlabeled:
+        weight_hier = 0.0
+        ref_hier = None
+        novelty_cutoff = None
+        class_families = (
+            [taxonomy_by_label.get(str(c), {}).get("family") for c in class_names]
+            if taxonomy_by_label else None
+        )
+        if class_families and any(class_families) and val_idx and unknown_val_idx:
+            from sklearn.metrics import f1_score as _sk_f1
+            hier_raw = compute_hierarchical_novelty(class_probabilities, class_families)
+            val_all = val_idx + unknown_val_idx
+            ref_hier = np.sort(hier_raw[val_all])
+            grid = np.linspace(0.0, 1.0, len(ref_hier))
+            hier_norm = np.interp(hier_raw, ref_hier, grid)
+            val_y = np.concatenate([np.zeros(len(val_idx), dtype=int), np.ones(len(unknown_val_idx), dtype=int)])
+            best_f1, best_w, best_cut = -1.0, 0.0, float(model.lower_threshold)
+            for w in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5):
+                vk_s = (1.0 - w) * combined[val_idx] + w * hier_norm[val_idx]
+                vu_s = (1.0 - w) * combined[unknown_val_idx] + w * hier_norm[unknown_val_idx]
+                v_s = np.concatenate([vk_s, vu_s])
+                for tpr in (0.98, 0.95, 0.92, 0.90, 0.85, 0.80, 0.75, 0.70):
+                    cut = float(np.quantile(vk_s, tpr))
+                    f1_v = float(_sk_f1(val_y, (v_s >= cut).astype(int), average="macro", zero_division=0))
+                    if f1_v > best_f1:
+                        best_f1, best_w, best_cut = f1_v, float(w), cut
+            weight_hier, novelty_cutoff = best_w, best_cut
+            head_info["weight_hier"] = weight_hier
+            head_info["novelty_cutoff"] = novelty_cutoff
+        if model_path is not None:
+            try:
+                import joblib
+            except ImportError as exc:
+                raise ImportError("Saving a reusable species head requires joblib.") from exc
+            Path(model_path).parent.mkdir(parents=True, exist_ok=True)
+            joblib.dump({
+                "classifier": classifier,
+                "class_names": class_names.tolist(),
+                "temperature": temperature,
+                "open_set": model,
+                "head_info": head_info,
+                "weight_hier": weight_hier,
+                "ref_hier": ref_hier,
+                "novelty_cutoff": novelty_cutoff,
+                "class_families": class_families,
+            }, model_path)
+
+    if weight_hier > 0.0 and ref_hier is not None and class_families is not None and novelty_cutoff is not None:
+        hier_raw = compute_hierarchical_novelty(class_probabilities, class_families)
+        hier_norm = np.interp(hier_raw, ref_hier, np.linspace(0.0, 1.0, len(ref_hier)))
+        combined = np.clip((1.0 - weight_hier) * combined + weight_hier * hier_norm, 0.0, 1.0)
+        decided = np.where(
+            noise >= noise_threshold,
+            "noise",
+            np.where(
+                quality < quality_threshold,
+                "ambiguous",
+                np.where(combined >= novelty_cutoff, "possible_novel", "known"),
+            ),
+        )
 
     predictions: List[Dict[str, Any]] = []
     taxonomy_by_id = {item["obs_id"]: item for item in taxonomy_predictions}
