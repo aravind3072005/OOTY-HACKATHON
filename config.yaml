@@ -1,0 +1,12 @@
+seed: 42
+unknown_class_fraction: 0.25
+known_sample_split:
+  train: 0.70
+  val_known: 0.15
+  test_known: 0.15
+k_neighbors: 10
+target_tpr: 0.95
+cluster_min_size: 5
+quality_threshold: 0.35
+novelty_upper_threshold: 0.75
+
