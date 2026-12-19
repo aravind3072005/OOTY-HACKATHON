@@ -16,12 +16,20 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.preprocessing import LabelEncoder
 
-from src.common.metrics import purity_and_nmi
+from src.common.metrics import open_set_f1, purity_and_nmi
 from src.common.splits import apply_split_map, make_rotation_splits
 from src.openset.model import OpenSetModel, l2
-from src.vision.species_head import _fit_temperature, _softmax
+from src.vision.species_head import (
+    _fit_temperature,
+    _softmax,
+    calibrate_quality_and_noise_thresholds,
+)
+
+TPR_TRADEOFF_GRID = (0.98, 0.95, 0.92, 0.90, 0.85, 0.80)
+VERDICT_ORDER = ("known", "possible_novel", "noise", "ambiguous")
 
 METRIC_KEYS = (
+    "selected_target_tpr",
     "novelty_auroc",
     "novelty_aupr",
     "fpr_at_95_tpr",
@@ -62,13 +70,31 @@ def _batched_score_and_decide(
     return np.concatenate(scores), np.concatenate(verdicts)
 
 
+def _decide_with_cutoff(
+    scores: np.ndarray,
+    noise_prob: np.ndarray,
+    quality: np.ndarray,
+    cutoff: float,
+    noise_threshold: float,
+    quality_threshold: float,
+) -> np.ndarray:
+    """Apply the OpenSetModel verdict priority for a candidate novelty cutoff."""
+    verdict = np.full(len(scores), "ambiguous", dtype=object)
+    is_noise = noise_prob >= noise_threshold
+    verdict[is_noise] = "noise"
+    safe = (~is_noise) & (quality >= quality_threshold)
+    verdict[safe & (scores <= cutoff)] = "known"
+    verdict[safe & (scores >= cutoff)] = "possible_novel"
+    return verdict
+
+
 def evaluate_single_image_rotation(
     manifest: pd.DataFrame,
     emb: np.ndarray,
     rotation_info: Dict[str, Any],
     seed: int = 42,
-    quality_threshold: float = 0.25,
-    noise_threshold: float = 0.8,
+    quality_threshold: Optional[float] = None,
+    noise_threshold: Optional[float] = None,
     cluster_min_size: int = 5,
 ) -> Dict[str, Any]:
     """Train and evaluate one leave-k-classes-out rotation on cached image embeddings."""
@@ -104,10 +130,28 @@ def evaluate_single_image_rotation(
     if val_unknown_logits.ndim == 1:
         val_unknown_logits = np.column_stack([-val_unknown_logits, val_unknown_logits])
 
-    model = OpenSetModel(
+    all_quality = (
+        rot_manifest["quality"].fillna(1.0).astype(float).to_numpy()
+        if "quality" in rot_manifest.columns
+        else np.ones(len(rot_manifest), dtype=float)
+    )
+    all_noise = (
+        rot_manifest["noise_prob"].fillna(0.0).astype(float).to_numpy()
+        if "noise_prob" in rot_manifest.columns
+        else np.zeros(len(rot_manifest), dtype=float)
+    )
+    val_mask = val_known_mask | val_unknown_mask
+    auto_q, auto_n = calibrate_quality_and_noise_thresholds(
+        all_quality[val_mask], all_noise[val_mask]
+    )
+    q_cutoff = auto_q if quality_threshold is None else float(quality_threshold)
+    n_cutoff = auto_n if noise_threshold is None else float(noise_threshold)
+
+    base_model = OpenSetModel(
         seed=rot_seed,
-        noise_threshold=noise_threshold,
-        quality_threshold=quality_threshold,
+        target_tpr=0.95,
+        noise_threshold=n_cutoff,
+        quality_threshold=q_cutoff,
     ).fit(
         normalized[train_mask],
         train_labels,
@@ -115,6 +159,12 @@ def evaluate_single_image_rotation(
         normalized[val_unknown_mask],
         val_known_logits=val_logits,
         val_unknown_logits=val_unknown_logits,
+    )
+    val_known_scores, _ = _batched_score_and_decide(
+        base_model, normalized[val_known_mask], all_noise[val_known_mask], all_quality[val_known_mask], val_logits
+    )
+    val_unknown_scores, _ = _batched_score_and_decide(
+        base_model, normalized[val_unknown_mask], all_noise[val_unknown_mask], all_quality[val_unknown_mask], val_unknown_logits
     )
 
     test_mask = test_known_mask | test_unknown_mask
@@ -124,26 +174,73 @@ def evaluate_single_image_rotation(
         test_logits = np.column_stack([-test_logits, test_logits])
     test_probs = _softmax(test_logits, temperature)
     top1_species = class_names[np.argmax(test_probs, axis=1)]
-
-    test_quality = (
-        rot_manifest.loc[test_mask, "quality"].fillna(1.0).astype(float).to_numpy()
-        if "quality" in rot_manifest.columns
-        else np.ones(int(np.sum(test_mask)), dtype=float)
-    )
-    test_noise = (
-        rot_manifest.loc[test_mask, "noise_prob"].fillna(0.0).astype(float).to_numpy()
-        if "noise_prob" in rot_manifest.columns
-        else np.zeros(int(np.sum(test_mask)), dtype=float)
-    )
-    novelty, verdicts = _batched_score_and_decide(
-        model, test_emb, test_noise, test_quality, test_logits
-    )
+    test_quality = all_quality[test_mask]
+    test_noise = all_noise[test_mask]
 
     is_unknown_truth = (
         rot_manifest.loc[test_mask, "split"] == "test_unknown"
     ).to_numpy().astype(int)
     known_sub = is_unknown_truth == 0
     unknown_sub = is_unknown_truth == 1
+
+    # Validation-only selection of target_tpr along the known/unknown trade-off.
+    best_val_f1 = -1.0
+    selected_target_tpr = 0.95
+    base_test_scores, _ = _batched_score_and_decide(
+        base_model, test_emb, test_noise, test_quality, test_logits
+    )
+    tradeoff_table: List[Dict[str, Any]] = []
+    val_true_bin = np.concatenate([
+        np.full(len(val_known_scores), "known", dtype=object),
+        np.full(len(val_unknown_scores), "__unknown__", dtype=object),
+    ])
+    test_true_bin = np.where(unknown_sub, "__unknown__", "known")
+    for cand_tpr in TPR_TRADEOFF_GRID:
+        cand_cutoff = float(np.quantile(val_known_scores, cand_tpr))
+        vk_pred = _decide_with_cutoff(
+            val_known_scores, all_noise[val_known_mask], all_quality[val_known_mask],
+            cand_cutoff, n_cutoff, q_cutoff,
+        )
+        vu_pred = _decide_with_cutoff(
+            val_unknown_scores, all_noise[val_unknown_mask], all_quality[val_unknown_mask],
+            cand_cutoff, n_cutoff, q_cutoff,
+        )
+        val_pred_bin = np.where(
+            np.concatenate([vk_pred, vu_pred]) == "possible_novel", "__unknown__", "known"
+        )
+        cand_val_f1 = open_set_f1(val_true_bin, val_pred_bin)
+        if cand_val_f1 > best_val_f1:
+            best_val_f1 = cand_val_f1
+            selected_target_tpr = float(cand_tpr)
+
+        t_pred = _decide_with_cutoff(
+            base_test_scores, test_noise, test_quality, cand_cutoff, n_cutoff, q_cutoff
+        )
+        t_pred_bin = np.where(t_pred == "possible_novel", "__unknown__", "known")
+        tradeoff_table.append({
+            "target_tpr": float(cand_tpr),
+            "val_open_set_f1": float(cand_val_f1),
+            "test_unknown_recall_possible_novel": float(np.mean(t_pred[unknown_sub] == "possible_novel")),
+            "test_known_verdict_acc": float(np.mean((t_pred[known_sub] == "known") & (top1_species[known_sub] == test_known_labels))),
+            "test_open_set_f1": float(open_set_f1(test_true_bin, t_pred_bin)),
+        })
+
+    model = OpenSetModel(
+        seed=rot_seed,
+        target_tpr=selected_target_tpr,
+        noise_threshold=n_cutoff,
+        quality_threshold=q_cutoff,
+    ).fit(
+        normalized[train_mask],
+        train_labels,
+        normalized[val_known_mask],
+        normalized[val_unknown_mask],
+        val_known_logits=val_logits,
+        val_unknown_logits=val_unknown_logits,
+    )
+    novelty, verdicts = _batched_score_and_decide(
+        model, test_emb, test_noise, test_quality, test_logits
+    )
 
     auroc = float(roc_auc_score(is_unknown_truth, novelty))
     aupr = float(average_precision_score(is_unknown_truth, novelty))
@@ -160,12 +257,12 @@ def evaluate_single_image_rotation(
     known_top1 = top1_species[known_sub]
     known_acc = float(np.mean((known_verdicts == "known") & (known_top1 == test_known_labels)))
 
-    pred_unknown = (verdicts == "possible_novel").astype(int)
-    tp = int(np.sum((is_unknown_truth == 1) & (pred_unknown == 1)))
-    fp = int(np.sum((is_unknown_truth == 0) & (pred_unknown == 1)))
-    fn = int(np.sum((is_unknown_truth == 1) & (pred_unknown == 0)))
-    denom = 2 * tp + fp + fn
-    f1 = float(2 * tp / denom) if denom else 0.0
+    verdict_bin = np.where(verdicts == "possible_novel", "__unknown__", "known")
+    f1 = float(open_set_f1(test_true_bin, verdict_bin))
+    verdict_confusion = {
+        "test_known": {v: int(np.sum(known_verdicts == v)) for v in VERDICT_ORDER},
+        "test_unknown": {v: int(np.sum(unknown_verdicts == v)) for v in VERDICT_ORDER},
+    }
 
     # Cluster test_unknown embeddings with HDBSCAN for purity/NMI.
     unk_emb = normalized[test_unknown_mask]
@@ -177,6 +274,9 @@ def evaluate_single_image_rotation(
 
     return {
         "rotation": int(rotation_info["rotation"]),
+        "selected_target_tpr": float(selected_target_tpr),
+        "quality_threshold": float(q_cutoff),
+        "noise_threshold": float(n_cutoff),
         "test_known_count": int(np.sum(known_sub)),
         "test_unknown_count": int(np.sum(unknown_sub)),
         "novelty_auroc": auroc,
@@ -186,6 +286,8 @@ def evaluate_single_image_rotation(
         "unknown_recall_possible_novel_or_ambiguous": recall_novel_or_ambig,
         "known_accuracy": known_acc,
         "open_set_f1": f1,
+        "verdict_confusion": verdict_confusion,
+        "tradeoff_table": tradeoff_table,
         "cluster_purity_test_unknown": float(cm["cluster_purity"]),
         "cluster_nmi_test_unknown": float(cm["cluster_nmi"]),
     }
@@ -230,6 +332,29 @@ def run_image_rotation_evaluation(
         }
         for key in METRIC_KEYS
     }
+    tradeoff_summary = []
+    for idx, cand_tpr in enumerate(TPR_TRADEOFF_GRID):
+        rows_for_tpr = [r["tradeoff_table"][idx] for r in per_rotation]
+        tradeoff_summary.append({
+            "target_tpr": float(cand_tpr),
+            "val_open_set_f1_mean": float(np.mean([x["val_open_set_f1"] for x in rows_for_tpr])),
+            "val_open_set_f1_std": float(np.std([x["val_open_set_f1"] for x in rows_for_tpr])),
+            "test_unknown_recall_mean": float(np.mean([x["test_unknown_recall_possible_novel"] for x in rows_for_tpr])),
+            "test_unknown_recall_std": float(np.std([x["test_unknown_recall_possible_novel"] for x in rows_for_tpr])),
+            "test_known_acc_mean": float(np.mean([x["test_known_verdict_acc"] for x in rows_for_tpr])),
+            "test_open_set_f1_mean": float(np.mean([x["test_open_set_f1"] for x in rows_for_tpr])),
+            "test_open_set_f1_std": float(np.std([x["test_open_set_f1"] for x in rows_for_tpr])),
+        })
+    confusion_summary = {
+        split_name: {
+            verdict: {
+                "mean": float(np.mean([r["verdict_confusion"][split_name][verdict] for r in per_rotation])),
+                "std": float(np.std([r["verdict_confusion"][split_name][verdict] for r in per_rotation])),
+            }
+            for verdict in VERDICT_ORDER
+        }
+        for split_name in ("test_known", "test_unknown")
+    }
     payload = {
         "dataset": dataset_name,
         "embedding_model": "imageomics/bioclip",
@@ -240,9 +365,11 @@ def run_image_rotation_evaluation(
         "repeats": repeats,
         "evaluation_protocol": (
             f"Leave-{k_unknown_test}-classes-out across {len(per_rotation)} rotations; "
-            "thresholds calibrated from validation only."
+            "target_tpr, quality_threshold, and novelty cutoffs calibrated on validation only."
         ),
         "summary": summary,
+        "tradeoff_table": tradeoff_summary,
+        "verdict_confusion": confusion_summary,
         "per_rotation": per_rotation,
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
