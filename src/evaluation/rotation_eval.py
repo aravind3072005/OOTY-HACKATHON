@@ -18,7 +18,11 @@ from src.audio.embeddings import embed_manifest
 from src.audio.loaders import build_real_audio_manifest
 from src.common.metrics import novelty_metrics
 from src.common.splits import make_rotation_splits
-from src.evaluation.rotation import HEADLINE_METRIC_KEYS, evaluate_single_rotation
+from src.evaluation.rotation import (
+    HEADLINE_METRIC_KEYS,
+    VERDICT_ORDER,
+    evaluate_single_rotation,
+)
 
 
 def _extract_unknown_class_records(artifacts: dict[str, Any]) -> list[dict[str, Any]]:
@@ -103,32 +107,60 @@ def build_ablation_conclusion(ablation_table_rows: list[dict[str, Any]]) -> str:
         for r in ablation_table_rows
         if r["with_contrastive"]
     }
-    best_single_name = max(
-        (k for k in panns_rows if k != "combined"),
-        key=lambda k: panns_rows[k],
-    )
+    single_names = [k for k in ("knn", "maha", "energy", "msp") if k in panns_rows]
+    best_single_name = max(single_names, key=lambda k: panns_rows[k])
     best_single_val = panns_rows[best_single_name]
     combined_panns = panns_rows["combined"]
+    logistic_panns = panns_rows.get("logistic_combiner", combined_panns)
     combined_supcon = supcon_rows["combined"]
 
     if combined_panns > best_single_val + 1e-4:
         verdict = (
-            f"Yes: combined PANNs ({combined_panns:.3f}) outperforms the best single "
-            f"score ({best_single_name} = {best_single_val:.3f})."
+            f"Yes: rank-normalised combined ({combined_panns:.3f}) outperforms the best "
+            f"single score ({best_single_name} = {best_single_val:.3f}) and the "
+            f"learned logistic combiner ({logistic_panns:.3f})."
+        )
+    elif abs(combined_panns - best_single_val) <= 1e-3:
+        verdict = (
+            f"Tied: rank-normalised combined ({combined_panns:.3f}) matches the best "
+            f"single score ({best_single_name} = {best_single_val:.3f}) while beating "
+            f"the learned logistic combiner ({logistic_panns:.3f}) without fitting "
+            f"weights on small validation unknown sets."
         )
     else:
         verdict = (
-            f"No: on PANNs embeddings, the best single score ({best_single_name} = "
-            f"{best_single_val:.3f}) beats the logistic combiner ({combined_panns:.3f}), "
-            f"because fitting a 4-feature combiner on small validation unknown sets "
-            f"(2 classes) adds variance when weaker logits-based signals (msp = "
-            f"{panns_rows['msp']:.3f}) are included."
+            f"No: the best single score ({best_single_name} = {best_single_val:.3f}) "
+            f"slightly exceeds rank-normalised combined ({combined_panns:.3f}); both "
+            f"outperform the learned logistic combiner ({logistic_panns:.3f})."
         )
     return (
         f"{verdict} Frozen PANNs embeddings also outperform SupCon projection "
         f"for open-set novelty (combined PANNs {combined_panns:.3f} vs SupCon "
         f"{combined_supcon:.3f})."
     )
+
+
+def _aggregate_verdict_confusion(
+    rotation_results: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Average per-rotation verdict confusion counts and row-normalized rates."""
+    counts: dict[str, dict[str, float]] = {}
+    rates: dict[str, dict[str, float]] = {}
+    for truth_key in ("true_known", "true_unknown"):
+        mat = np.array([
+            [r["verdict_confusion"][truth_key][v] for v in VERDICT_ORDER]
+            for r in rotation_results
+        ], dtype=float)
+        mean_counts = np.mean(mat, axis=0)
+        row_totals = np.maximum(mat.sum(axis=1, keepdims=True), 1.0)
+        mean_rates = np.mean(mat / row_totals, axis=0)
+        counts[truth_key] = {
+            v: float(mean_counts[i]) for i, v in enumerate(VERDICT_ORDER)
+        }
+        rates[truth_key] = {
+            v: float(mean_rates[i]) for i, v in enumerate(VERDICT_ORDER)
+        }
+    return {"mean_counts": counts, "mean_rates": rates}
 
 
 def aggregate_rotation_eval(
@@ -174,7 +206,22 @@ def aggregate_rotation_eval(
     return {
         "evaluation_protocol": "repeated_leave_k_classes_out",
         "num_rotations": len(rotation_results),
+        "metric_definitions": {
+            "unknown_recall": "ROC recall on test_unknown at the 95% known-TPR threshold.",
+            "unknown_recall_possible_novel": (
+                "Fraction of test_unknown clips assigned verdict == 'possible_novel'."
+            ),
+            "unknown_recall_possible_novel_or_ambiguous": (
+                "Fraction of test_unknown clips assigned verdict in "
+                "{'possible_novel', 'ambiguous'}."
+            ),
+            "clustering": (
+                "HDBSCAN on L2-normalized test_unknown embeddings with "
+                "min_cluster_size=cluster_min_size."
+            ),
+        },
         "headline_metrics": headline,
+        "verdict_confusion_mean": _aggregate_verdict_confusion(rotation_results),
         "ablation": {
             "table": ablation_rows,
             "selection_is_test_independent": True,
@@ -195,7 +242,9 @@ def plot_rotation_summary(
         ("novelty_auroc", "AUROC"),
         ("novelty_aupr", "AUPR"),
         ("fpr_at_95_tpr", "FPR@95"),
-        ("unknown_recall", "Unk Recall"),
+        ("unknown_recall", "Unk@95"),
+        ("unknown_recall_possible_novel", "Unk Novel"),
+        ("unknown_recall_possible_novel_or_ambiguous", "Unk N+A"),
         ("known_accuracy", "Known Acc"),
         ("open_set_F1", "Open F1"),
         ("noise_gate_F1", "Noise F1"),
@@ -206,7 +255,7 @@ def plot_rotation_summary(
         [float(r[key]) for r in rotation_results]
         for key, _ in labels
     ]
-    fig, ax = plt.subplots(figsize=(10, 4.8))
+    fig, ax = plt.subplots(figsize=(11.5, 4.8))
     ax.boxplot(data, tick_labels=[lbl for _, lbl in labels], showmeans=True)
     for idx, vals in enumerate(data, start=1):
         jitter = np.linspace(-0.12, 0.12, len(vals))

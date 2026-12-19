@@ -90,7 +90,7 @@ def test_rotation_evaluation_and_aggregation():
         assert key in summary["headline_metrics"]
         assert "mean" in summary["headline_metrics"][key]
         assert "std" in summary["headline_metrics"][key]
-    assert len(summary["ablation"]["table"]) == 10
+    assert len(summary["ablation"]["table"]) == 12
 
 
 def test_rotation_eval_aggregation_min_max_and_plot(tmp_path):
@@ -127,6 +127,8 @@ def test_rotation_eval_aggregation_min_max_and_plot(tmp_path):
         stats = summary["headline_metrics"][key]
         assert stats["min"] <= stats["mean"] <= stats["max"]
     assert "conclusion" in summary["ablation"]
+    assert "verdict_confusion_mean" in summary
+    assert "metric_definitions" in summary
     assert len(summary["per_unknown_class"]) == 8
     assert len(summary["hardest_unknown_classes"]) == 3
 

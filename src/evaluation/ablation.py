@@ -17,7 +17,10 @@ def ablation_table(train_emb, train_labels, val_known_emb, val_unknown_emb,
     """Build a test AUROC table for each score and for original/projected embeddings."""
     y = np.asarray(test_unknown_flags).astype(int)
     rows = []
-    for name in ("knn", "maha", "energy", "msp", "combined"):
+    base_names = ["knn", "maha", "energy", "msp", "combined"]
+    if "logistic_combiner" in score_components:
+        base_names.append("logistic_combiner")
+    for name in base_names:
         values = np.asarray(score_components[name])
         rows.append({"score": name, "with_contrastive": False,
                      "novelty_auroc": novelty_metrics(y, values)["novelty_auroc"]})
@@ -35,7 +38,10 @@ def ablation_table(train_emb, train_labels, val_known_emb, val_unknown_emb,
         contrastive_val_known, contrastive_val_unknown,
         val_known_logits, val_unknown_logits)
     projected_scores = model.score(projected, logits=test_logits)
-    for name in ("knn", "maha", "energy", "msp", "combined"):
+    projected_scores["logistic_combiner"] = model.score_logistic_combiner(
+        projected, logits=test_logits
+    )
+    for name in ("knn", "maha", "energy", "msp", "combined", "logistic_combiner"):
         rows.append({
             "score": name,
             "with_contrastive": True,

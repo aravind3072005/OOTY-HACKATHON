@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any
 import numpy as np
 import pandas as pd
-from sklearn.cluster import KMeans
+from sklearn.cluster import HDBSCAN
 from sklearn.metrics import f1_score
 from sklearn.preprocessing import LabelEncoder
 
@@ -22,14 +22,18 @@ from src.common.metrics import (
 )
 from src.common.splits import apply_split_map
 from src.evaluation.ablation import ablation_table
-from src.openset.model import OpenSetModel
+from src.openset.model import OpenSetModel, l2
 
+
+VERDICT_ORDER = ("known", "possible_novel", "ambiguous", "noise")
 
 HEADLINE_METRIC_KEYS = (
     "novelty_auroc",
     "novelty_aupr",
     "fpr_at_95_tpr",
     "unknown_recall",
+    "unknown_recall_possible_novel",
+    "unknown_recall_possible_novel_or_ambiguous",
     "known_accuracy",
     "open_set_F1",
     "noise_gate_F1",
@@ -174,6 +178,23 @@ def evaluate_single_rotation(
     true_binary = np.where(test_true_unknown == 1, "__unknown__", "known")
     open_f1 = open_set_f1(true_binary, verdict_binary)
 
+    unknown_indices = np.flatnonzero(test_unknown.to_numpy())
+    unknown_verdicts = verdict[unknown_indices]
+    unknown_recall_novel = float(np.mean(unknown_verdicts == "possible_novel"))
+    unknown_recall_novel_or_ambig = float(
+        np.mean(np.isin(unknown_verdicts, ["possible_novel", "ambiguous"]))
+    )
+
+    known_verdicts = verdict[known_indices]
+    verdict_confusion = {
+        "true_known": {
+            v: int(np.sum(known_verdicts == v)) for v in VERDICT_ORDER
+        },
+        "true_unknown": {
+            v: int(np.sum(unknown_verdicts == v)) for v in VERDICT_ORDER
+        },
+    }
+
     noise_eval_mask = test_known | test_unknown
     noise_eval_indices = np.flatnonzero(noise_eval_mask.to_numpy())
     noise_true = (
@@ -183,12 +204,18 @@ def evaluate_single_rotation(
     noise_f1 = float(f1_score(noise_true, noise_pred, zero_division=0))
 
     test_unknown_labels = rot_manifest.loc[test_unknown, "label"].astype(str).to_numpy()
-    test_unknown_emb = emb[test_unknown.to_numpy()]
-    cluster_count = min(10, len(test_unknown_labels))
-    clusters = KMeans(
-        n_clusters=cluster_count, random_state=seed, n_init=10
+    test_unknown_emb = l2(emb[test_unknown.to_numpy()])
+    min_cluster_size = min(
+        int(config.get("cluster_min_size", 5)),
+        max(2, len(test_unknown_labels) // 2),
+    )
+    clusters = HDBSCAN(
+        min_cluster_size=min_cluster_size,
+        metric="euclidean",
     ).fit_predict(test_unknown_emb)
     purity_nmi = purity_and_nmi(test_unknown_labels, clusters)
+    hdbscan_n_clusters = int(len({c for c in clusters if c != -1}))
+    hdbscan_noise_fraction = float(np.mean(clusters == -1))
 
     rot_metrics: dict[str, Any] = {
         "rotation": int(rotation_info["rotation"]),
@@ -200,10 +227,15 @@ def evaluate_single_rotation(
         "test_known_samples": int(known_mask.sum()),
         "test_unknown_samples": int(test_unknown.sum()),
         **nov,
+        "unknown_recall_possible_novel": unknown_recall_novel,
+        "unknown_recall_possible_novel_or_ambiguous": unknown_recall_novel_or_ambig,
         "known_accuracy": known_acc,
         "open_set_F1": open_f1,
         "noise_gate_F1": noise_f1,
         **purity_nmi,
+        "hdbscan_n_clusters": hdbscan_n_clusters,
+        "hdbscan_noise_fraction": hdbscan_noise_fraction,
+        "verdict_confusion": verdict_confusion,
         "lower_threshold": float(openset.lower_threshold),
         "upper_threshold": float(openset.upper_threshold),
         "noise_gate_threshold": float(noise_gate.threshold),
@@ -220,13 +252,15 @@ def evaluate_single_rotation(
     if run_ablation:
         test_emb = emb[test_mask.to_numpy()]
         test_flags = test_unknown.loc[test_mask].to_numpy().astype(int)
-        original_test_scores = original_openset.score(
-            test_emb, species.predict_logits(test_emb)
-        )
+        test_logits = species.predict_logits(test_emb)
+        original_test_scores = original_openset.score(test_emb, test_logits)
         test_scores = {
             name: original_test_scores[name]
             for name in ("knn", "maha", "energy", "msp", "combined")
         }
+        test_scores["logistic_combiner"] = original_openset.score_logistic_combiner(
+            test_emb, test_logits
+        )
         rot_metrics["ablation"] = ablation_table(
             train_emb,
             train_labels,
@@ -237,7 +271,7 @@ def evaluate_single_rotation(
             test_scores,
             val_known_logits,
             val_unknown_logits,
-            species.predict_logits(test_emb),
+            test_logits,
         )
 
     artifacts = {

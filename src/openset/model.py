@@ -45,6 +45,8 @@ class OpenSetModel:
         self.shared_cov_inv = None
         self.component_min = None
         self.component_max = None
+        self.ref_knn = None
+        self.ref_maha = None
         self.combiner = None
         self.lower_threshold = 0.5
         self.upper_threshold = 0.75
@@ -91,12 +93,15 @@ class OpenSetModel:
             np.ones(len(raw_unknown), dtype=int),
         ])
 
-        # Fit fixed component ranges on validation data. Test batches never set
-        # their own scale, so a score does not change with its batch companions.
+        # Fit fixed component ranges and rank references on validation data.
+        # Test batches never set their own scale, so scores are batch-independent.
         self.component_min = np.percentile(raw_validation, 5, axis=0)
         self.component_max = np.percentile(raw_validation, 95, axis=0)
+        self.ref_knn = np.sort(raw_validation[:, 0])
+        self.ref_maha = np.sort(raw_validation[:, 1])
         scaled_validation = self._scale(raw_validation)
 
+        # Keep the logistic combiner for ablation comparison only.
         self.combiner = LogisticRegression(
             class_weight="balanced",
             random_state=self.seed,
@@ -104,47 +109,12 @@ class OpenSetModel:
         )
         self.combiner.fit(scaled_validation, validation_labels)
 
-        # Out-of-fold validation probabilities reduce threshold overfitting.
-        class_counts = np.bincount(validation_labels, minlength=2)
-        folds = min(5, int(class_counts.min()))
-        if folds >= 2:
-            cross_validation = StratifiedKFold(
-                n_splits=folds, shuffle=True, random_state=self.seed
-            )
-            validation_novelty = cross_val_predict(
-                LogisticRegression(
-                    class_weight="balanced", random_state=self.seed, max_iter=1000
-                ),
-                scaled_validation,
-                validation_labels,
-                cv=cross_validation,
-                method="predict_proba",
-            )[:, 1]
-        else:
-            validation_novelty = self.combiner.predict_proba(scaled_validation)[:, 1]
-
-        known_novelty = validation_novelty[validation_labels == 0]
-        self.lower_threshold = float(np.quantile(
-            known_novelty, self.target_tpr
-        ))
-        candidates = np.unique(np.concatenate([
-            validation_novelty, np.array([0.0, 1.0])
-        ]))
-        f1_by_threshold = [
-            f1_score(
-                validation_labels,
-                validation_novelty >= threshold,
-                zero_division=0,
-            )
-            for threshold in candidates
-        ]
-        best_f1 = max(f1_by_threshold)
-        best_threshold = max(
-            float(threshold)
-            for threshold, score in zip(candidates, f1_by_threshold)
-            if score == best_f1
-        )
-        self.upper_threshold = max(self.lower_threshold, best_threshold)
+        # Calibrate known/novel cutoffs solely from known-class validation scores
+        # so thresholds do not depend on a small set of validation unknown classes.
+        known_novelty = self.score(known_x, known_logits)["combined"]
+        cutoff = float(np.quantile(known_novelty, self.target_tpr))
+        self.lower_threshold = cutoff
+        self.upper_threshold = cutoff
         return self
 
     @staticmethod
@@ -185,13 +155,20 @@ class OpenSetModel:
         scaled = (raw_scores - self.component_min) / (width + 1e-12)
         return np.clip(scaled, 0.0, 1.0)
 
+    def _rank_normalize(self, values: np.ndarray, ref_sorted: np.ndarray) -> np.ndarray:
+        """Map raw scores to [0, 1] using the fixed validation empirical CDF."""
+        grid = np.linspace(0.0, 1.0, len(ref_sorted))
+        return np.interp(values, ref_sorted, grid)
+
     def score(self, emb, logits=None) -> dict:
-        """Return kNN, Mahalanobis, energy, MSP, and combined novelty arrays."""
+        """Return kNN, Mahalanobis, energy, MSP, and rank-normalised combined scores."""
         values = l2(emb)
         aligned_logits = self._optional_logits(logits, len(values))
         raw = self._unscaled_scores(values, aligned_logits)
         scaled = self._scale(raw)
-        combined = self.combiner.predict_proba(scaled)[:, 1]
+        rank_knn = self._rank_normalize(raw[:, 0], self.ref_knn)
+        rank_maha = self._rank_normalize(raw[:, 1], self.ref_maha)
+        combined = 0.5 * (rank_knn + rank_maha)
         return {
             "knn": scaled[:, 0],
             "maha": scaled[:, 1],
@@ -199,6 +176,14 @@ class OpenSetModel:
             "msp": scaled[:, 3],
             "combined": np.clip(combined, 0.0, 1.0),
         }
+
+    def score_logistic_combiner(self, emb, logits=None) -> np.ndarray:
+        """Return the legacy logistic combiner score for ablation comparisons."""
+        values = l2(emb)
+        aligned_logits = self._optional_logits(logits, len(values))
+        raw = self._unscaled_scores(values, aligned_logits)
+        scaled = self._scale(raw)
+        return np.clip(self.combiner.predict_proba(scaled)[:, 1], 0.0, 1.0)
 
     def decide(self, emb, noise_prob, quality, logits=None) -> np.ndarray:
         """Apply noise, quality, validation-threshold, and ambiguous priorities."""
@@ -212,8 +197,8 @@ class OpenSetModel:
         verdict[is_noise] = "noise"
         acceptable_quality = quality >= self.quality_threshold
         safe = ~is_noise & acceptable_quality
-        verdict[safe & (score >= self.upper_threshold)] = "possible_novel"
         verdict[safe & (score <= self.lower_threshold)] = "known"
+        verdict[safe & (score >= self.upper_threshold)] = "possible_novel"
         return verdict
 
     def nearest(self, emb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
