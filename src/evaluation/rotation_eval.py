@@ -31,6 +31,7 @@ def _extract_unknown_class_records(artifacts: dict[str, Any]) -> list[dict[str, 
     test_known_bio = artifacts["test_known"] & manifest["label"].ne("noise")
     test_unknown = artifacts["test_unknown"]
     known_scores = artifacts["scores"]["combined"][test_known_bio.to_numpy()]
+    noise_probs = artifacts["noise_prob"]
 
     records: list[dict[str, Any]] = []
     unk_labels = manifest.loc[test_unknown, "label"].astype(str)
@@ -39,6 +40,7 @@ def _extract_unknown_class_records(artifacts: dict[str, Any]) -> list[dict[str, 
         cls_scores = artifacts["scores"]["combined"][cls_mask]
         cls_verdicts = artifacts["verdict"][cls_mask]
         cls_nearest = artifacts["nearest"][cls_mask]
+        cls_noise = noise_probs[cls_mask]
 
         y = np.concatenate([
             np.zeros(len(known_scores), dtype=int),
@@ -50,6 +52,8 @@ def _extract_unknown_class_records(artifacts: dict[str, Any]) -> list[dict[str, 
             "species": cls_name,
             "auroc_vs_known": float(auroc),
             "novel_verdict_rate": float(np.mean(cls_verdicts == "possible_novel")),
+            "noise_verdict_rate": float(np.mean(cls_verdicts == "noise")),
+            "mean_noise_prob": float(np.mean(cls_noise)),
             "mean_novelty_score": float(np.mean(cls_scores)),
             "sample_count": int(cls_mask.sum()),
             "nearest_known_counts": dict(Counter(str(x) for x in cls_nearest)),
@@ -70,6 +74,8 @@ def summarize_unknown_classes(
     for cls_name, recs in sorted(by_species.items()):
         aurocs = np.array([r["auroc_vs_known"] for r in recs], dtype=float)
         rates = np.array([r["novel_verdict_rate"] for r in recs], dtype=float)
+        noise_rates = np.array([r["noise_verdict_rate"] for r in recs], dtype=float)
+        noise_probs = np.array([r["mean_noise_prob"] for r in recs], dtype=float)
         nov_scores = np.array([r["mean_novelty_score"] for r in recs], dtype=float)
         nearest_total: Counter[str] = Counter()
         for r in recs:
@@ -86,6 +92,8 @@ def summarize_unknown_classes(
             "auroc_vs_known_std": float(np.std(aurocs, ddof=0)),
             "auroc_vs_known_min": float(np.min(aurocs)),
             "novel_verdict_rate_mean": float(np.mean(rates)),
+            "noise_verdict_rate_mean": float(np.mean(noise_rates)),
+            "mean_noise_prob": float(np.mean(noise_probs)),
             "mean_novelty_score": float(np.mean(nov_scores)),
             "top_nearest_known_species": top_nearest,
         })
@@ -200,20 +208,63 @@ def aggregate_rotation_eval(
         per_rotation_unknown_records
     )
     compact_rotations = [
-        {k: v for k, v in r.items() if k != "ablation"}
+        {k: v for k, v in r.items() if k not in ("ablation", "tpr_tradeoff")}
         for r in rotation_results
     ]
+    tradeoff_curve = []
+    if all("tpr_tradeoff" in r for r in rotation_results):
+        n_points = len(rotation_results[0]["tpr_tradeoff"])
+        for idx in range(n_points):
+            pts = [r["tpr_tradeoff"][idx] for r in rotation_results]
+            tradeoff_curve.append({
+                "target_tpr": float(pts[0]["target_tpr"]),
+                "known_verdict_rate_mean": float(np.mean([p["known_verdict_rate"] for p in pts])),
+                "unknown_recall_possible_novel_mean": float(
+                    np.mean([p["unknown_recall_possible_novel"] for p in pts])
+                ),
+                "unknown_as_known_rate_mean": float(
+                    np.mean([p["unknown_as_known_rate"] for p in pts])
+                ),
+                "open_set_F1_mean": float(np.mean([p["open_set_F1"] for p in pts])),
+            })
+
+    noise_diagnostics = {}
+    if all("unknown_noise_stats" in r for r in rotation_results):
+        noise_diagnostics = {
+            "unknown_noise_prob_mean": float(np.mean([r["unknown_noise_stats"]["mean"] for r in rotation_results])),
+            "unknown_noise_prob_p90_mean": float(np.mean([r["unknown_noise_stats"]["p90"] for r in rotation_results])),
+            "unknown_frac_ge_default_threshold": float(
+                np.mean([r["unknown_noise_stats"]["frac_ge_default_threshold"] for r in rotation_results])
+            ),
+            "unknown_frac_ge_strict_threshold": float(
+                np.mean([r["unknown_noise_stats"]["frac_ge_strict_threshold"] for r in rotation_results])
+            ),
+            "noise_gate_default_F1_mean": float(np.mean([r["noise_gate_default_F1"] for r in rotation_results])),
+            "noise_gate_strict_F1_mean": float(np.mean([r["noise_gate_F1"] for r in rotation_results])),
+            "selected_target_tpr_counts": dict(
+                Counter(str(r["selected_target_tpr"]) for r in rotation_results)
+            ),
+        }
+
     return {
         "evaluation_protocol": "repeated_leave_k_classes_out",
         "num_rotations": len(rotation_results),
+        "auroc_definition": (
+            "Both headline novelty_auroc and ablation combined (with_contrastive=False) "
+            "evaluate the same PANNs OpenSetModel rank-normalised kNN+Mahalanobis score. "
+            "Previously they differed (0.965 vs 0.978) because per-rotation validation "
+            "occasionally selected SupCon, whose test AUROC was lower."
+        ),
         "metric_definitions": {
-            "unknown_recall": "ROC recall on test_unknown at the 95% known-TPR threshold.",
             "unknown_recall_possible_novel": (
-                "Fraction of test_unknown clips assigned verdict == 'possible_novel'."
+                "Headline metric: fraction of test_unknown clips decided as 'possible_novel'."
             ),
             "unknown_recall_possible_novel_or_ambiguous": (
-                "Fraction of test_unknown clips assigned verdict in "
-                "{'possible_novel', 'ambiguous'}."
+                "Headline metric: fraction of test_unknown clips decided as "
+                "'possible_novel' or 'ambiguous'."
+            ),
+            "unknown_recall_at_95tpr": (
+                "Recall at the 95%-known-TPR ROC point (threshold-free ROC operating point)."
             ),
             "clustering": (
                 "HDBSCAN on L2-normalized test_unknown embeddings with "
@@ -222,6 +273,8 @@ def aggregate_rotation_eval(
         },
         "headline_metrics": headline,
         "verdict_confusion_mean": _aggregate_verdict_confusion(rotation_results),
+        "tpr_tradeoff_curve": tradeoff_curve,
+        "noise_gate_diagnostics": noise_diagnostics,
         "ablation": {
             "table": ablation_rows,
             "selection_is_test_independent": True,
@@ -242,9 +295,9 @@ def plot_rotation_summary(
         ("novelty_auroc", "AUROC"),
         ("novelty_aupr", "AUPR"),
         ("fpr_at_95_tpr", "FPR@95"),
-        ("unknown_recall", "Unk@95"),
         ("unknown_recall_possible_novel", "Unk Novel"),
         ("unknown_recall_possible_novel_or_ambiguous", "Unk N+A"),
+        ("unknown_recall_at_95tpr", "ROC@95"),
         ("known_accuracy", "Known Acc"),
         ("open_set_F1", "Open F1"),
         ("noise_gate_F1", "Noise F1"),

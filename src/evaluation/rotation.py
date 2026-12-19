@@ -31,15 +31,17 @@ HEADLINE_METRIC_KEYS = (
     "novelty_auroc",
     "novelty_aupr",
     "fpr_at_95_tpr",
-    "unknown_recall",
     "unknown_recall_possible_novel",
     "unknown_recall_possible_novel_or_ambiguous",
+    "unknown_recall_at_95tpr",
     "known_accuracy",
     "open_set_F1",
     "noise_gate_F1",
     "cluster_purity",
     "cluster_nmi",
 )
+
+TPR_TRADEOFF_GRID = (0.98, 0.95, 0.92, 0.90, 0.85, 0.80)
 
 
 def evaluate_single_rotation(
@@ -89,12 +91,19 @@ def evaluate_single_rotation(
 
     val_known_logits = species.predict_logits(val_known_emb)
     val_unknown_logits = species.predict_logits(val_unknown_emb)
-    original_openset = OpenSetModel(
+    strict_noise_threshold = max(
+        float(noise_gate.threshold),
+        float(config.get("min_noise_decision_threshold", 0.90)),
+    )
+    quality_threshold = float(config.get("quality_threshold", 0.35))
+
+    # Fit PANNs OpenSetModel first at default target_tpr to score validation sets.
+    base_openset = OpenSetModel(
         config["k_neighbors"],
         seed,
         target_tpr=config["target_tpr"],
-        noise_threshold=noise_gate.threshold,
-        quality_threshold=config.get("quality_threshold", 0.35),
+        noise_threshold=strict_noise_threshold,
+        quality_threshold=quality_threshold,
     ).fit(
         train_emb,
         train_labels,
@@ -104,60 +113,66 @@ def evaluate_single_rotation(
         val_unknown_logits,
     )
 
-    validation_flags = np.concatenate([
-        np.zeros(len(val_known_emb), dtype=int),
-        np.ones(len(val_unknown_emb), dtype=int),
-    ])
-    original_val_scores = original_openset.score(
-        np.vstack([val_known_emb, val_unknown_emb]),
-        np.vstack([val_known_logits, val_unknown_logits]),
-    )["combined"]
-    original_val_auroc = novelty_metrics(
-        validation_flags, original_val_scores
-    )["novelty_auroc"]
+    val_known_scores = base_openset.score(val_known_emb, val_known_logits)["combined"]
+    val_unknown_scores = base_openset.score(val_unknown_emb, val_unknown_logits)["combined"]
+    val_known_noise = noise_gate.predict_noise_prob(val_known_emb)
+    val_unknown_noise = noise_gate.predict_noise_prob(val_unknown_emb)
+    val_known_q = rot_manifest.loc[val_known_species, "quality"].fillna(0.5).to_numpy()
+    val_unknown_q = rot_manifest.loc[val_unknown, "quality"].fillna(0.5).to_numpy()
 
-    projection = SupConHead(
-        dim=64, seed=seed, epochs=10
-    ).fit(train_emb, LabelEncoder().fit_transform(train_labels))
-    projected_train = projection.transform(train_emb)
-    projected_known = projection.transform(val_known_emb)
-    projected_unknown = projection.transform(val_unknown_emb)
-    contrastive_openset = OpenSetModel(
+    def _decide_with_cutoff(sc, np_arr, q_arr, cutoff):
+        v = np.full(len(sc), "ambiguous", dtype=object)
+        is_n = np_arr >= strict_noise_threshold
+        v[is_n] = "noise"
+        safe = (~is_n) & (q_arr >= quality_threshold)
+        v[safe & (sc <= cutoff)] = "known"
+        v[safe & (sc >= cutoff)] = "possible_novel"
+        return v
+
+    # Validation-only selection of target_tpr along the known/unknown trade-off.
+    best_val_f1 = -1.0
+    selected_target_tpr = float(config["target_tpr"])
+    for cand_tpr in TPR_TRADEOFF_GRID:
+        cand_cutoff = float(np.quantile(val_known_scores, cand_tpr))
+        vk_pred = _decide_with_cutoff(val_known_scores, val_known_noise, val_known_q, cand_cutoff)
+        vu_pred = _decide_with_cutoff(val_unknown_scores, val_unknown_noise, val_unknown_q, cand_cutoff)
+        val_pred_bin = np.where(
+            np.concatenate([vk_pred, vu_pred]) == "possible_novel", "__unknown__", "known"
+        )
+        val_true_bin = np.concatenate([
+            np.full(len(vk_pred), "known", dtype=object),
+            np.full(len(vu_pred), "__unknown__", dtype=object),
+        ])
+        cand_f1 = open_set_f1(val_true_bin, val_pred_bin)
+        if cand_f1 > best_val_f1:
+            best_val_f1 = cand_f1
+            selected_target_tpr = float(cand_tpr)
+
+    # Use PANNs embeddings as the single consistent primary open-set model.
+    openset = OpenSetModel(
         config["k_neighbors"],
         seed,
-        target_tpr=config["target_tpr"],
-        noise_threshold=noise_gate.threshold,
-        quality_threshold=config.get("quality_threshold", 0.35),
+        target_tpr=selected_target_tpr,
+        noise_threshold=strict_noise_threshold,
+        quality_threshold=quality_threshold,
     ).fit(
-        projected_train,
+        train_emb,
         train_labels,
-        projected_known,
-        projected_unknown,
+        val_known_emb,
+        val_unknown_emb,
         val_known_logits,
         val_unknown_logits,
     )
-    contrastive_val_scores = contrastive_openset.score(
-        np.vstack([projected_known, projected_unknown]),
-        np.vstack([val_known_logits, val_unknown_logits]),
-    )["combined"]
-    contrastive_val_auroc = novelty_metrics(
-        validation_flags, contrastive_val_scores
-    )["novelty_auroc"]
-
-    use_contrastive = contrastive_val_auroc > original_val_auroc
-    if use_contrastive:
-        openset = contrastive_openset
-        open_emb = projection.transform(emb)
-    else:
-        openset = original_openset
-        open_emb = emb
+    original_openset = openset
+    open_emb = emb
 
     scores = openset.score(open_emb, species_logits)
     nearest, nearest_dist = openset.nearest(open_emb)
+    qualities = rot_manifest["quality"].fillna(0.5).to_numpy()
     verdict = openset.decide(
         open_emb,
         noise_prob,
-        rot_manifest["quality"].fillna(0.5).to_numpy(),
+        qualities,
         logits=species_logits,
     )
 
@@ -200,8 +215,48 @@ def evaluate_single_rotation(
     noise_true = (
         rot_manifest.loc[noise_eval_mask, "label"].eq("noise").astype(int).to_numpy()
     )
-    noise_pred = (noise_prob[noise_eval_indices] >= noise_gate.threshold).astype(int)
+    noise_pred = (noise_prob[noise_eval_indices] >= strict_noise_threshold).astype(int)
     noise_f1 = float(f1_score(noise_true, noise_pred, zero_division=0))
+    noise_default_pred = (noise_prob[noise_eval_indices] >= noise_gate.threshold).astype(int)
+    noise_default_f1 = float(f1_score(noise_true, noise_default_pred, zero_division=0))
+
+    unknown_noise_probs = noise_prob[unknown_indices]
+    unknown_noise_stats = {
+        "mean": float(np.mean(unknown_noise_probs)),
+        "p90": float(np.quantile(unknown_noise_probs, 0.90)),
+        "frac_ge_default_threshold": float(np.mean(unknown_noise_probs >= noise_gate.threshold)),
+        "frac_ge_strict_threshold": float(np.mean(unknown_noise_probs >= strict_noise_threshold)),
+    }
+
+    tpr_tradeoff: list[dict[str, float]] = []
+    for cand_tpr in TPR_TRADEOFF_GRID:
+        cand_cutoff = float(np.quantile(val_known_scores, cand_tpr))
+        tk_pred = _decide_with_cutoff(
+            scores["combined"][known_indices],
+            noise_prob[known_indices],
+            qualities[known_indices],
+            cand_cutoff,
+        )
+        tu_pred = _decide_with_cutoff(
+            scores["combined"][unknown_indices],
+            noise_prob[unknown_indices],
+            qualities[unknown_indices],
+            cand_cutoff,
+        )
+        cand_bin = np.where(
+            np.concatenate([tk_pred, tu_pred]) == "possible_novel", "__unknown__", "known"
+        )
+        cand_true = np.concatenate([
+            np.full(len(tk_pred), "known", dtype=object),
+            np.full(len(tu_pred), "__unknown__", dtype=object),
+        ])
+        tpr_tradeoff.append({
+            "target_tpr": float(cand_tpr),
+            "known_verdict_rate": float(np.mean(tk_pred == "known")),
+            "unknown_recall_possible_novel": float(np.mean(tu_pred == "possible_novel")),
+            "unknown_as_known_rate": float(np.mean(tu_pred == "known")),
+            "open_set_F1": open_set_f1(cand_true, cand_bin),
+        })
 
     test_unknown_labels = rot_manifest.loc[test_unknown, "label"].astype(str).to_numpy()
     test_unknown_emb = l2(emb[test_unknown.to_numpy()])
@@ -227,26 +282,26 @@ def evaluate_single_rotation(
         "test_known_samples": int(known_mask.sum()),
         "test_unknown_samples": int(test_unknown.sum()),
         **nov,
+        "unknown_recall_at_95tpr": float(nov["unknown_recall"]),
         "unknown_recall_possible_novel": unknown_recall_novel,
         "unknown_recall_possible_novel_or_ambiguous": unknown_recall_novel_or_ambig,
         "known_accuracy": known_acc,
         "open_set_F1": open_f1,
         "noise_gate_F1": noise_f1,
+        "noise_gate_default_F1": noise_default_f1,
         **purity_nmi,
         "hdbscan_n_clusters": hdbscan_n_clusters,
         "hdbscan_noise_fraction": hdbscan_noise_fraction,
         "verdict_confusion": verdict_confusion,
+        "unknown_noise_stats": unknown_noise_stats,
+        "tpr_tradeoff": tpr_tradeoff,
+        "selected_target_tpr": selected_target_tpr,
         "lower_threshold": float(openset.lower_threshold),
         "upper_threshold": float(openset.upper_threshold),
         "noise_gate_threshold": float(noise_gate.threshold),
+        "strict_noise_threshold": float(strict_noise_threshold),
         "noise_gate_validation_F1": float(noise_gate.validation_f1),
-        "open_set_representation": (
-            "SupCon projection" if use_contrastive else "PANNs CNN14 embeddings"
-        ),
-        "validation_novelty_auroc": {
-            "panns": float(original_val_auroc),
-            "supcon": float(contrastive_val_auroc),
-        },
+        "open_set_representation": "PANNs CNN14 embeddings",
     }
 
     if run_ablation:
@@ -279,8 +334,8 @@ def evaluate_single_rotation(
         "species": species,
         "noise_gate": noise_gate,
         "openset": openset,
-        "projection": projection if use_contrastive else None,
-        "use_contrastive": use_contrastive,
+        "projection": None,
+        "use_contrastive": False,
         "scores": scores,
         "nearest": nearest,
         "nearest_dist": nearest_dist,
