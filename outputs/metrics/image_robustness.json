@@ -1,0 +1,69 @@
+{
+  "evaluation_type": "synthetic_image_degradations",
+  "interpretation": "Diagnostic robustness only; not natural-image field performance.",
+  "source_dataset": "CUB-200-2011",
+  "backbone": "bioclip",
+  "seed": 42,
+  "curves": {
+    "blur": [
+      {
+        "severity": 0.0,
+        "novelty_auroc": 0.8262016612200436,
+        "known_accuracy": 0.9131944444444444,
+        "sample_count": 1000
+      },
+      {
+        "severity": 0.5,
+        "novelty_auroc": 0.5927202478213508,
+        "known_accuracy": 0.7453703703703703,
+        "sample_count": 1000
+      },
+      {
+        "severity": 1.0,
+        "novelty_auroc": 0.5297947303921569,
+        "known_accuracy": 0.3506944444444444,
+        "sample_count": 1000
+      }
+    ],
+    "occlusion": [
+      {
+        "severity": 0.0,
+        "novelty_auroc": 0.8262016612200436,
+        "known_accuracy": 0.9131944444444444,
+        "sample_count": 1000
+      },
+      {
+        "severity": 0.5,
+        "novelty_auroc": 0.5558449074074074,
+        "known_accuracy": 0.4895833333333333,
+        "sample_count": 1000
+      },
+      {
+        "severity": 1.0,
+        "novelty_auroc": 0.5375391476034859,
+        "known_accuracy": 0.08101851851851852,
+        "sample_count": 1000
+      }
+    ],
+    "darkening_noise": [
+      {
+        "severity": 0.0,
+        "novelty_auroc": 0.8262016612200436,
+        "known_accuracy": 0.9131944444444444,
+        "sample_count": 1000
+      },
+      {
+        "severity": 0.5,
+        "novelty_auroc": 0.6713728894335512,
+        "known_accuracy": 0.8449074074074074,
+        "sample_count": 1000
+      },
+      {
+        "severity": 1.0,
+        "novelty_auroc": 0.5381135961328977,
+        "known_accuracy": 0.056712962962962965,
+        "sample_count": 1000
+      }
+    ]
+  }
+}

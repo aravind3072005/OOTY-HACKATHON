@@ -87,6 +87,7 @@ def evaluate_synthetic_robustness(
     batch_size: int = 16,
     seed: int = 42,
     dataset_name: str = "unspecified input dataset",
+    levels: Sequence[float] = (0.0, 0.25, 0.5, 0.75, 1.0),
 ) -> Dict[str, Any]:
     """Re-embed held-out known/unknown images after controlled degradations."""
     try:
@@ -105,12 +106,15 @@ def evaluate_synthetic_robustness(
     if not sample:
         raise ValueError("Robustness evaluation needs held-out known and/or unknown images.")
     encoder = create_image_encoder(backbone)
-    levels = (0.0, 0.25, 0.5, 0.75, 1.0)
     results: Dict[str, List[Dict[str, Any]]] = {}
+    baseline_point: Optional[Dict[str, Any]] = None
 
     for kind in ("blur", "occlusion", "darkening_noise"):
         curve: List[Dict[str, Any]] = []
         for severity_index, severity in enumerate(levels):
+            if float(severity) == 0.0 and baseline_point is not None:
+                curve.append(dict(baseline_point))
+                continue
             variants: List[Image.Image] = []
             for row in sample:
                 with Image.open(row["path"]) as image:
@@ -129,7 +133,10 @@ def evaluate_synthetic_robustness(
             logits = classifier.decision_function(embeddings)
             if logits.ndim == 1:
                 logits = np.column_stack([-logits, logits])
-            scores = open_set.score(embeddings, logits=logits)["combined"]
+            scores = np.concatenate([
+                np.asarray(open_set.score(embeddings[start:start + 512], logits=logits[start:start + 512])["combined"], dtype=float)
+                for start in range(0, len(embeddings), 512)
+            ])
             predicted_indices = np.argmax(logits / max(temperature, 1e-4), axis=1)
             predicted_classes = np.asarray(bundle["class_names"])[predicted_indices]
             true_unknown = np.asarray([row.get("split") == "test_unknown" for row in sample], dtype=int)
@@ -140,12 +147,15 @@ def evaluate_synthetic_robustness(
             auroc = None
             if len(set(true_unknown.tolist())) == 2:
                 auroc = float(roc_auc_score(true_unknown, scores))
-            curve.append({
-                "severity": severity,
+            point = {
+                "severity": float(severity),
                 "novelty_auroc": auroc,
                 "known_accuracy": float(np.mean(unknown_known_accuracy)) if unknown_known_accuracy else None,
                 "sample_count": len(sample),
-            })
+            }
+            if float(severity) == 0.0:
+                baseline_point = dict(point)
+            curve.append(point)
         results[kind] = curve
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -164,4 +174,30 @@ def evaluate_synthetic_robustness(
 
 
 if __name__ == "__main__":
-    print("Call evaluate_synthetic_robustness(rows, model_path, Path('outputs/metrics')).")
+    import argparse
+    import pandas as pd
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", default="data/processed/image_manifest.parquet")
+    parser.add_argument("--model_path", default="data/models/image_species_head.joblib")
+    parser.add_argument("--output_dir", default="outputs/metrics")
+    parser.add_argument("--backbone", default="bioclip")
+    parser.add_argument("--max_samples", type=int, default=1000)
+    parser.add_argument("--batch_size", type=int, default=64)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--dataset_name", default="CUB-200-2011")
+    parser.add_argument("--levels", type=float, nargs="+", default=[0.0, 0.5, 1.0])
+    args = parser.parse_args()
+    manifest_rows = pd.read_parquet(args.manifest).to_dict(orient="records")
+    out = evaluate_synthetic_robustness(
+        manifest_rows,
+        Path(args.model_path),
+        Path(args.output_dir),
+        backbone=args.backbone,
+        max_samples=args.max_samples,
+        batch_size=args.batch_size,
+        seed=args.seed,
+        dataset_name=args.dataset_name,
+        levels=args.levels,
+    )
+    print(json.dumps(out["curves"], indent=2))
