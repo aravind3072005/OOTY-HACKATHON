@@ -22,21 +22,32 @@ def ablation_table(train_emb, train_labels, val_known_emb, val_unknown_emb,
 
     encoder = LabelEncoder()
     encoded = encoder.fit_transform(np.asarray(train_labels).astype(str))
-    projected = SupConHead(dim=64, epochs=10).fit(
-        np.asarray(train_emb), encoded).transform(test_emb)
-    projected_train = SupConHead(dim=64, epochs=10).fit(
-        np.asarray(train_emb), encoded).transform(train_emb)
-    contrastive_val_known = SupConHead(dim=64, epochs=10).fit(
-        np.asarray(train_emb), encoded).transform(val_known_emb)
-    contrastive_val_unknown = SupConHead(dim=64, epochs=10).fit(
-        np.asarray(train_emb), encoded).transform(val_unknown_emb)
+    projection = SupConHead(dim=64, epochs=10).fit(
+        np.asarray(train_emb), encoded)
+    projected = projection.transform(test_emb)
+    projected_train = projection.transform(train_emb)
+    contrastive_val_known = projection.transform(val_known_emb)
+    contrastive_val_unknown = projection.transform(val_unknown_emb)
     model = OpenSetModel(k_neighbors=10).fit(
         projected_train, train_labels,
         contrastive_val_known, contrastive_val_unknown)
-    projected_scores = model.score(projected)["combined"]
-    rows.append({"score": "combined", "with_contrastive": True,
-                 "novelty_auroc": novelty_metrics(y, projected_scores)["novelty_auroc"]})
+    projected_scores = model.score(projected)
+    for name in ("knn", "maha", "energy", "msp", "combined"):
+        rows.append({
+            "score": name,
+            "with_contrastive": True,
+            "novelty_auroc": novelty_metrics(
+                y, projected_scores[name]
+            )["novelty_auroc"],
+        })
+    original_combined = next(
+        row["novelty_auroc"] for row in rows
+        if row["score"] == "combined" and not row["with_contrastive"]
+    )
+    contrastive_combined = next(
+        row["novelty_auroc"] for row in rows
+        if row["score"] == "combined" and row["with_contrastive"]
+    )
     return {"table": rows,
-            "better": "contrastive" if rows[-1]["novelty_auroc"] >
-            next(r["novelty_auroc"] for r in rows if r["score"] == "combined"
-                 and not r["with_contrastive"]) else "original"}
+            "better": "contrastive" if contrastive_combined > original_combined
+            else "original"}

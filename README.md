@@ -1,63 +1,92 @@
-# OOTY HACKATHON — Audio + Open-Set Biodiversity Backend
+# OOTY HACKATHON — Audio + Open-Set Backend
 
-This repository is a backend for finding known species and possible novel
-biological observations in audio. It does not force unfamiliar audio into a
-known species, and it rejects noise or marks poor-quality clips ambiguous.
+The audio pipeline recognizes trained bird classes, flags held-out bird species
+as possible novel observations, separates environmental noise, and marks poor
+recordings ambiguous. It has no user interface.
 
-## Quick start
+## Real-data setup
 
-```powershell
-python -m pip install -r requirements.txt
-python -m src.audio.run
-python -m pytest -q
-```
+1. Install the project dependencies:
 
-The run command creates a synthetic stand-in dataset when `data/raw/audio`
-is empty. It writes:
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+
+2. Download ESC-50 from its upstream repository and extract it under
+   `data/raw/esc50_source/`. Its animal classes become labels; all other
+   environmental classes become the single `noise` label.
+
+3. Optional bird expansion: set `XENO_CANTO_API_KEY` in the local environment,
+   then run:
+
+   ```powershell
+   python -m src.audio.download_xenocanto
+   ```
+
+   The downloader asks for 24 South Asian species with at least 30
+   Creative-Commons-licensed recordings each. It keeps recording URLs,
+   recordists, and license URLs in `data/processed/xenocanto.csv`. Audio stays
+   local under `data/raw/xeno_canto/`; do not redistribute recordings without
+   following each recording's license.
+
+4. Run the real-data pipeline:
+
+   ```powershell
+   python -m src.audio.run
+   ```
+
+The pipeline intentionally errors if real ESC-50 files are missing. It does
+not create synthetic audio or calculate headline metrics from FFT features.
+On the first run, the PANNs CNN14 label list and pretrained checkpoint are
+downloaded explicitly. If a download or model load fails, the error is shown;
+there is no silent fallback. PANNs inference 0.1.1 uses `wget` internally on
+Windows, so this code supplies those two assets with Python's URL downloader
+before importing the model.
+
+## What each stage does
+
+1. **Loaders and metadata:** ESC-50 and Xeno-canto provide the real audio and
+   species/environment labels. `make_fake_metadata` supplies clearly
+   synthetic site, recorder, timestamp, and event metadata. Audio quality is
+   estimated from the real recording's short-frame signal-to-noise ratio. A
+   recorder/species bias is deliberately added without changing real labels.
+2. **Splits:** Classes are deterministically split into known and held-out
+   species. Unknown classes are never used to fit the species classifier.
+3. **PANNs CNN14:** Audio is decoded to mono, resampled to 32 kHz, split into
+   overlapping 10-second windows, embedded with pretrained PANNs, and pooled.
+   The NPZ cache stores unnormalized float32 features; consumers normalize.
+4. **Noise gate:** Logistic regression separates noise from biological audio.
+   A Platt calibrator and F1 threshold are fitted using validation examples.
+5. **Species head:** One-vs-rest logistic classifiers produce independent
+   sigmoid probabilities, so multiple species can be returned for an overlap.
+   Temperature scaling is fit only on known validation recordings.
+6. **Open-set scoring:** kNN, shared-covariance Mahalanobis, energy, and
+   max-softmax scores are calibrated against validation known/unknown classes.
+   The 95%-known-TPR threshold and novel cutoff use validation only.
+7. **Evaluation:** Headline metrics use real, unmodified `test_known` and
+   `test_unknown` recordings only. Any noise-mixed or overlapping audio is an
+   explicitly synthetic robustness stress test, not a real-data benchmark.
+
+## Outputs
 
 - `outputs/predictions_audio.parquet`
 - `outputs/metrics/audio_openset.json`
 - `outputs/metrics/noise_snr_robustness.png`
-- `data/processed/openset_model.pkl`
 
-## Plain-English pipeline
-
-1. **Manifest and splits:** `src/common/splits.py` sorts species names and uses
-   seed 42. Known species receive train/known-validation/test-known samples.
-   Unknown species are held out completely. Noise clips are kept as a separate
-   audio class.
-2. **Loader:** `src/audio/loaders.py` accepts WAV, MP3, and FLAC folders. It can
-   use a CSV with `path` and `label`, or an unlabelled folder.
-3. **Embeddings:** `src/audio/embeddings.py` caches `ids` and `emb` in the NPZ
-   format required by the contract. The fallback is an FFT-based stand-in so
-   the demo runs now; PANNs CNN14, BEATs, or CLAP can replace it in this module.
-4. **Noise gate:** `src/audio/noise_gate.py` learns which embeddings contain
-   biological audio versus noise and emits `noise_prob`.
-5. **Species head:** `src/audio/species_head.py` learns only known training
-   species. Temperature scaling uses known validation clips.
-6. **Contrastive projection:** `src/audio/contrastive.py` trains a small
-   supervised projection for a fair comparison. The ablation table keeps the
-   original or projected embedding only if its test result is honest and better.
-7. **Open-set model:** `src/openset/model.py` combines kNN, Mahalanobis,
-   energy, and max-softmax scores. A logistic combiner is trained only on
-   validation known versus validation unknown classes.
-8. **Verdicts:** noise first, then low quality, then high novelty, then known
-   confidence. A score in the middle is `ambiguous`.
-9. **Evaluation:** `src/evaluation/` reports held-out open-set metrics,
-   robustness curves, and ablations. Unknown test classes are never used to fit.
-
-## Synthetic-data artefact
-
-The synthetic stand-in deliberately makes recorder `R3` contain 94% clips
-from `bird_00`. This gives the clustering teammate a clear recorder/label
-bias to inspect. It is removed or replaced by real data before a real demo.
-
-Real ESC-50 can be loaded as folders with animal species labels and non-animal
-noise labels. Xeno-canto or another public bird set can be added as more
-species folders; the manifest, split, and embedding stages require no changes.
+The metrics JSON identifies the dataset sources, real-audio status, embedding
+model, test counts, thresholds, and contrastive ablation. Do not treat results
+as representative of Ooty biodiversity unless the labels and recording
+locations actually cover that region.
 
 ## Unlabelled mode
 
-Set `unlabelled=True` on `run_pipeline`, or provide a manifest and call
-`run_pipeline(unlabelled=True)`. The stand-in prediction mode uses embedding
-self-nearest similarity because there are no species labels to train a head.
+After a real-data training run, place new audio files under
+`data/raw/audio/` (or provide `data/processed/unlabelled_audio.csv` with `path`
+and `obs_id` columns), then run:
+
+```powershell
+python -m src.audio.run --unlabelled
+```
+
+Predictions use the saved species, noise, and open-set models; the unlabelled
+files are not used to fit or recalibrate them.

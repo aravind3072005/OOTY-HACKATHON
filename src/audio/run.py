@@ -1,20 +1,20 @@
-"""WHAT: End-to-end audio/open-set demo pipeline.
-WHY: Produce contract outputs even when real data is not installed.
-"""
+"""Run real-data training/evaluation or prediction from an existing model bundle."""
 from __future__ import annotations
+import argparse
 from pathlib import Path
 import json
+import pickle
 import numpy as np
 import pandas as pd
-import soundfile as sf
 import yaml
 
 from src.common.splits import split_manifest, save_splits
-from src.common.io import write_parquet, write_npz
+from src.common.io import write_parquet
 from src.common.schema import validate_manifest, validate_predictions
 from src.common.taxonomy import inherit_nearest_lineage
 from src.common.metrics import novelty_metrics, known_accuracy, open_set_f1, purity_and_nmi
 from src.audio.embeddings import embed_manifest
+from src.audio.loaders import build_real_audio_manifest, load_audio_folder
 from src.audio.species_head import SpeciesHead
 from src.audio.noise_gate import NoiseGate
 from src.audio.contrastive import SupConHead
@@ -23,74 +23,35 @@ from src.evaluation.robustness import robustness_report
 from src.evaluation.ablation import ablation_table
 
 
-def _write_synthetic_dataset(root: Path, known_count: int = 24,
-                             unknown_count: int = 6, per_species: int = 12,
-                             noise_count: int = 80) -> pd.DataFrame:
-    """Create a small synthetic public-data stand-in and a 94% R3 artefact."""
-    root.mkdir(parents=True, exist_ok=True)
-    rng = np.random.default_rng(42)
-    sr = 16000
-    rows = []
-    for species_index in range(known_count + unknown_count):
-        species = f"bird_{species_index:02d}"
-        species_dir = root / species
-        species_dir.mkdir(parents=True, exist_ok=True)
-        for sample_index in range(per_species):
-            base = 900 + species_index * 45
-            t = np.arange(sr // 2) / sr
-            waveform = (0.25 * np.sin(2 * np.pi * base * t) +
-                        0.12 * np.sin(2 * np.pi * base * 1.5 * t))
-            # A real-looking frequency wobble makes class clusters visible.
-            envelope = np.exp(-3 * np.abs(t - 0.15) / (t[-1] + 1e-6))
-            waveform = (waveform * envelope + rng.normal(0, 0.015, len(t))).astype(np.float32)
-            path = species_dir / f"{sample_index:03d}.wav"
-            sf.write(path, waveform, sr)
-            rows.append((f"a_{len(rows):06d}", str(path), species))
-    noise_dir = root / "noise"
-    noise_dir.mkdir(parents=True, exist_ok=True)
-    for i in range(noise_count):
-        t = np.arange(sr // 2) / sr
-        waveform = rng.normal(0, 0.12, len(t)).astype(np.float32)
-        path = noise_dir / f"{i:03d}.wav"
-        sf.write(path, waveform, sr)
-        rows.append((f"a_{len(rows):06d}", str(path), "noise"))
-
-    frame = pd.DataFrame(rows, columns=["obs_id", "path", "label"])
-    frame["modality"] = "audio"
-    frame["quality"] = np.clip(rng.beta(5, 2, len(frame)), 0.0, 1.0)
-    frame["site"] = [f"S{i % 8}" for i in range(len(frame))]
-    frame["timestamp"] = "2026-01-01T00:00:00"
-    frame["habitat"] = "shola"
-    frame["event_id"] = [f"e{i // 4:05d}" for i in range(len(frame))]
-    frame["recorder_id"] = "R1"
-    # Deliberately biased recorder: 94% of R3 clips are bird_00.
-    r3_indices = rng.choice(len(frame), size=int(len(frame) * 0.12),
-                            replace=False)
-    for i in r3_indices:
-        frame.iloc[i, frame.columns.get_loc("recorder_id")] = "R3"
-    for i in frame.index:
-        if frame.iloc[i]["recorder_id"] == "R3":
-            if rng.random() < 0.94:
-                frame.iloc[i, frame.columns.get_loc("label")] = "bird_00"
-    frame["split"] = None
-    return frame
-
-
 def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
     """Run data split, embedding, classification, open-set, and metrics stages."""
     config = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
     data_root = Path(data_root)
     manifest_path = data_root / "processed" / "audio_manifest.parquet"
-    if manifest_path.exists() and not unlabelled:
-        manifest = pd.read_parquet(manifest_path)
-    elif unlabelled:
-        manifest = pd.read_csv(data_root / "processed" / "unlabelled_audio.csv") if (
-            data_root / "processed" / "unlabelled_audio.csv").exists() else pd.DataFrame(
-            columns=["obs_id", "modality", "path", "label", "split", "site",
-                     "recorder_id", "timestamp", "habitat", "event_id", "quality"])
+    xeno_csv = data_root / "processed" / "xenocanto.csv"
+    if unlabelled:
+        unlabelled_csv = data_root / "processed" / "unlabelled_audio.csv"
+        manifest = (pd.read_csv(unlabelled_csv) if unlabelled_csv.exists()
+                    else load_audio_folder(data_root / "raw" / "audio", unlabelled=True))
         manifest["modality"] = "audio"
     else:
-        manifest = _write_synthetic_dataset(data_root / "raw" / "audio")
+        esc_root = data_root / "raw" / "esc50_source"
+        if not esc_root.exists():
+            raise FileNotFoundError(
+                f"Real ESC-50 data is missing from {esc_root}. "
+                "Synthetic audio is not used by this pipeline."
+            )
+        image_manifest_path = data_root / "processed" / "image_manifest.parquet"
+        image_count = (
+            len(pd.read_parquet(image_manifest_path))
+            if image_manifest_path.is_file() else 0
+        )
+        manifest = build_real_audio_manifest(
+            esc_root,
+            xenocanto_csv if xeno_csv.is_file() else None,
+            image_count=image_count,
+            seed=config["seed"],
+        )
         manifest = split_manifest(
             manifest, "audio", config["seed"], config["unknown_class_fraction"])
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -112,27 +73,58 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
     emb = emb[np.array([row_lookup[str(x)] for x in ids])]
 
     if unlabelled:
-        # Unlabelled mode needs a nearest match; a plain kNN stub is used.
-        x = emb
-        from sklearn.neighbors import NearestNeighbors
-        knn = NearestNeighbors(n_neighbors=1).fit(x)
-        d, ix = knn.kneighbors(x)
-        combined = np.clip(d[:, 0] / (d[:, 0].max() + 1e-12), 0.0, 1.0)
-        nearest = ids[ix[:, 0]]
-        verdict = np.where(combined >= 0.75, "possible_novel",
-                           np.where(x[:, 0] > -1, "known", "ambiguous"))
+        bundle_path = data_root / "processed" / "audio_model_bundle.pkl"
+        if not bundle_path.is_file():
+            raise FileNotFoundError(
+                f"No trained audio model at {bundle_path}. Run the labelled "
+                "real-data pipeline before requesting unlabelled predictions."
+            )
+        with bundle_path.open("rb") as stream:
+            bundle = pickle.load(stream)
+        species = bundle["species"]
+        noise_gate = bundle["noise_gate"]
+        openset = bundle["openset"]
+        top1, probs = species.predict(emb)
+        species_logits = species.predict_logits(emb)
+        noise_prob = noise_gate.predict_noise_prob(emb)
+        scores = openset.score(emb, species_logits)
+        nearest, nearest_dist = openset.nearest(emb)
+        verdict = openset.decide(
+            emb, noise_prob, manifest["quality"].fillna(0.5).to_numpy(),
+            logits=species_logits,
+        )
+        topk_json = []
+        for row in probs:
+            order = np.argsort(row)[::-1][:5]
+            topk_json.append(json.dumps([
+                {"species": str(species.encoder.inverse_transform([i])[0]),
+                 "prob": float(row[i])}
+                for i in order
+            ]))
         frame = pd.DataFrame({
-            "obs_id": ids, "modality": "audio",
-            "verdict": verdict, "confidence": (1-combined).clip(0, 1),
-            "top1_species": nearest, "top1_prob": (1-combined).clip(0, 1),
-            "topk": ["[]"] * len(ids), "novelty_score": combined,
-            "score_components": ["{}"] * len(ids), "noise_prob": np.zeros(len(ids)),
+            "obs_id": ids, "modality": "audio", "verdict": verdict,
+            "confidence": np.clip(1.0 - scores["combined"], 0.0, 1.0),
+            "top1_species": top1, "top1_prob": probs.max(axis=1),
+            "topk": topk_json, "novelty_score": scores["combined"],
+            "score_components": [
+                json.dumps({key: float(scores[key][i])
+                            for key in ("knn", "maha", "energy", "msp")})
+                for i in range(len(ids))
+            ],
+            "noise_prob": noise_prob,
             "quality": manifest["quality"].fillna(0.5).to_numpy(),
-            "nearest_species": nearest, "nearest_dist": d[:, 0],
+            "nearest_species": nearest, "nearest_dist": nearest_dist,
             "lineage": [json.dumps(inherit_nearest_lineage(str(n))) for n in nearest],
-            "lineage_match_level": "species", "explanation": [
-                "Nearest-speaker similarity was used because no training labels were available."
-            ] * len(ids),
+            "lineage_match_level": [
+                "species" if v == "known" else "nearest" for v in verdict
+            ],
+            "explanation": [
+                "The clip is likely noise." if v == "noise"
+                else "Low quality makes this observation ambiguous." if v == "ambiguous"
+                else "The clip resembles an unknown biological class." if v == "possible_novel"
+                else f"The clip is closest to known species {nearest[i]}."
+                for i, v in enumerate(verdict)
+            ],
         })
     else:
         train = manifest["split"].eq("train")
@@ -153,30 +145,41 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
             train_emb, train_labels,
             val_known_emb, val_known_labels)
         top1, probs = species.predict(emb)
+        species_logits = species.predict_logits(emb)
+        validation_rows = val_known | val_unknown
+        validation_noise = manifest.loc[validation_rows, "label"].eq("noise").astype(int).to_numpy()
 
         noise_labels = manifest["label"].eq("noise").astype(int).to_numpy()
         noise_gate = NoiseGate(config["seed"]).fit(emb[train.to_numpy()],
-                                                   noise_labels[train.to_numpy()])
+                                                   noise_labels[train.to_numpy()],
+                                                   emb[validation_rows.to_numpy()],
+                                                   validation_noise)
         noise_prob = noise_gate.predict_noise_prob(emb)
 
-        openset = OpenSetModel(config["k_neighbors"], config["seed"]).fit(
-            train_emb, train_labels, val_known_emb, val_unknown_emb)
-        logits = np.log(probs + 1e-12)
-        scores = openset.score(emb, logits)
+        val_known_logits = species.predict_logits(val_known_emb)
+        val_unknown_logits = species.predict_logits(val_unknown_emb)
+        openset = OpenSetModel(
+            config["k_neighbors"], config["seed"],
+            target_tpr=config["target_tpr"],
+            noise_threshold=noise_gate.threshold,
+            quality_threshold=config.get("quality_threshold", 0.35),
+        ).fit(
+            train_emb, train_labels, val_known_emb, val_unknown_emb,
+            val_known_logits, val_unknown_logits)
+        scores = openset.score(emb, species_logits)
         nearest, nearest_dist = openset.nearest(emb)
         verdict = openset.decide(
-            emb, noise_prob, manifest["quality"].fillna(0.5).to_numpy())
+            emb, noise_prob, manifest["quality"].fillna(0.5).to_numpy(),
+            logits=species_logits)
 
         confidence = np.where(verdict == "known", probs.max(axis=1),
                               1.0 - np.maximum(scores["combined"], noise_prob))
-        topk_names = []
         topk_json = []
         for row in probs:
             order = np.argsort(row)[::-1][:5]
             names = [{"species": str(species.encoder.inverse_transform([i])[0]),
                       "prob": float(row[i])} for i in order]
             topk_json.append(json.dumps(names))
-            topk_names.append(names)
         lineage = [inherit_nearest_lineage(str(n)) for n in nearest]
         frame = pd.DataFrame({
             "obs_id": ids, "modality": "audio", "verdict": verdict,
@@ -230,12 +233,13 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
             "__unknown__", "known")
         true_binary = np.where(test_true_unknown == 1, "__unknown__", "known")
         open_f1 = open_set_f1(true_binary, verdict_binary)
-        noise_test = manifest.loc[test_known | test_unknown, "label"].eq("noise")
-        noise_true = manifest.loc[test_known | test_unknown, "label"].eq("noise").astype(int).to_numpy()
-        noise_pred = (noise_prob[np.array([
+        noise_eval_mask = test_known | test_unknown
+        noise_true = manifest.loc[noise_eval_mask, "label"].eq("noise").astype(int).to_numpy()
+        noise_eval_indices = np.array([
             np.where(ids == x)[0][0]
-            for x in manifest.loc[test_known | test_unknown, "obs_id"].astype(str)
-        ])] >= 0.5).astype(int)
+            for x in manifest.loc[noise_eval_mask, "obs_id"].astype(str)
+        ])
+        noise_pred = (noise_prob[noise_eval_indices] >= noise_gate.threshold).astype(int)
         from sklearn.metrics import f1_score
         noise_f1 = float(f1_score(noise_true, noise_pred, zero_division=0))
         test_labels = manifest.loc[test_unknown, "label"].astype(str).to_numpy()
@@ -253,19 +257,31 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
             **purity_nmi,
             "lower_threshold": openset.lower_threshold,
             "upper_threshold": openset.upper_threshold,
-            "robustness_curves": {"snr_db": [20, 10, 5, 0], "placeholder": "run stress tests"},
+            "noise_gate_threshold": noise_gate.threshold,
+            "noise_gate_validation_F1": noise_gate.validation_f1,
+            "dataset": {
+                "sources": ["ESC-50"],
+                "esc50": True,
+                "xeno_canto": bool(xeno_csv.is_file()),
+                "real_audio": True,
+                "synthetic_audio": False,
+                "synthetic_metadata": True,
+                "test_samples": int(test_mask.sum()),
+                "test_species": int(manifest.loc[test_mask, "label"].nunique()),
+                "split_class_counts": {
+                    split_name: manifest.loc[
+                        manifest["split"] == split_name, "label"
+                    ].value_counts().sort_index().to_dict()
+                    for split_name in (
+                        "train", "val_known", "val_unknown",
+                        "test_known", "test_unknown",
+                    )
+                },
+            },
+            "embedding_model": "PANNs CNN14 (panns-inference)",
         }
-        robustness = robustness_report(frame)
-        metrics["robustness_curves"] = robustness
         test_emb = emb[test_mask.to_numpy()]
         test_flags = test_unknown.loc[test_mask].to_numpy().astype(int)
-        test_scores = {
-            name: frame.iloc[test_indices][name].to_numpy()
-            if name in frame.iloc[test_indices].columns
-            else scores[name][test_indices]
-            for name in ("knn", "maha", "energy", "msp", "combined")
-        }
-        # Individual component columns are inside score_components; unpack them.
         components = [json.loads(x) for x in frame.iloc[test_indices]["score_components"]]
         test_scores = {name: np.array([row[name] for row in components])
                        for name in ("knn", "maha", "energy", "msp")}
@@ -273,13 +289,38 @@ def run_pipeline(data_root: str = "data", unlabelled: bool = False) -> dict:
         metrics["ablation"] = ablation_table(
             train_emb, train_labels, val_known_emb, val_unknown_emb,
             test_emb, test_flags, test_scores)
+        test_noise_manifest = manifest.loc[
+            test_known & manifest["label"].eq("noise")
+        ].reset_index(drop=True)
+        metrics.update(robustness_report(
+            manifest.loc[test_mask].reset_index(drop=True),
+            test_flags,
+            test_noise_manifest,
+            openset,
+            species,
+            noise_gate,
+        ))
     metric_dir = output_dir / "metrics"
     metric_dir.mkdir(parents=True, exist_ok=True)
-    (metric_dir / "audio_openset.json").write_text(
-        json.dumps(metrics, indent=2), encoding="utf-8")
-    openset.save(data_root / "processed" / "openset_model.pkl") if not unlabelled else None
+    if not unlabelled:
+        (metric_dir / "audio_openset.json").write_text(
+            json.dumps(metrics, indent=2), encoding="utf-8")
+        openset.save(data_root / "processed" / "openset_model.pkl")
+        with (data_root / "processed" / "audio_model_bundle.pkl").open("wb") as stream:
+            pickle.dump({
+                "species": species,
+                "noise_gate": noise_gate,
+                "openset": openset,
+            }, stream)
     return metrics
 
 
 if __name__ == "__main__":
-    print(json.dumps(run_pipeline(), indent=2))
+    parser = argparse.ArgumentParser(description="Run the real-data audio pipeline.")
+    parser.add_argument(
+        "--unlabelled",
+        action="store_true",
+        help="predict using a previously trained audio model bundle",
+    )
+    arguments = parser.parse_args()
+    print(json.dumps(run_pipeline(unlabelled=arguments.unlabelled), indent=2))
