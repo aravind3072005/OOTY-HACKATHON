@@ -104,13 +104,15 @@ def build_and_run_scripted_demo(demo_dir: Path = Path("demo_data")) -> Dict[str,
             "score_components": json.dumps({"knn": 0.11, "maha": 0.13, "energy": 0.18, "msp": 0.09}),
         })
 
-    # 5. 6 recurring novel cluster events across sites (plus 26 extra small images -> ~50 images total)
-    novel_center = rng.normal(size=32).astype(np.float32)
+    # 5. 6 recurring novel cluster events across sites (two distinct novel clusters)
+    novel_center_a = rng.normal(size=32).astype(np.float32)
+    novel_center_b = -novel_center_a
     for i in range(6):
         ev = f"demo_novel_cluster_{i:02d}"
         obs_id = f"v_novel_{i:02d}"
         _, q = _save_small_image(f"novel_{i:02d}.jpg", blurry=False)
-        image_embeddings[obs_id] = (novel_center + 0.05 * rng.normal(size=32)).astype(np.float32)
+        center = novel_center_a if i < 3 else novel_center_b
+        image_embeddings[obs_id] = (center + 0.03 * rng.normal(size=32)).astype(np.float32)
         observations.append({
             "obs_id": obs_id, "modality": "image", "event_id": ev,
             "verdict": "possible_novel", "confidence": 0.82, "top1_species": None,
@@ -127,7 +129,7 @@ def build_and_run_scripted_demo(demo_dir: Path = Path("demo_data")) -> Dict[str,
     clusters, cluster_by_obs, _ = cluster_novel_observations(
         observations,
         {"image": image_embeddings},
-        min_cluster_size=5,
+        min_cluster_size=3,
         seed=42,
     )
     fused = fuse_events(observations, cluster_by_obs=cluster_by_obs)

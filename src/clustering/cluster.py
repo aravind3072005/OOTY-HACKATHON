@@ -29,12 +29,12 @@ def _cluster_labels(features: np.ndarray, min_size: int, seed: int) -> Tuple[np.
         return np.full(len(features), -1, dtype=int), "insufficient observations"
     reduced = features
     reducer_name = "normalized embeddings"
-    if len(features) > 2:
+    if len(features) > 4:
         try:
             import umap
             neighbors = min(15, len(features) - 1)
             reducer = umap.UMAP(
-                n_components=min(10, max(2, features.shape[1])),
+                n_components=min(10, max(2, min(features.shape[1], len(features) - 2))),
                 n_neighbors=neighbors,
                 min_dist=0.0,
                 metric="cosine",
@@ -49,6 +49,7 @@ def _cluster_labels(features: np.ndarray, min_size: int, seed: int) -> Tuple[np.
         labels = hdbscan.HDBSCAN(
             min_cluster_size=min_size,
             metric="euclidean",
+            allow_single_cluster=len(reduced) <= 20,
             prediction_data=False,
         ).fit_predict(reduced)
         return np.asarray(labels, dtype=int), reducer_name + "+HDBSCAN"

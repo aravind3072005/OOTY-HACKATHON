@@ -3,7 +3,7 @@
   "note": "Synthetic 30-event scripted fusion demo; not real biodiversity metrics.",
   "image_count": 50,
   "event_count": 30,
-  "cluster_count": 0,
+  "cluster_count": 1,
   "agreement_events": 8,
   "conflict_events": 6,
   "audio_only_events": 5,
@@ -383,10 +383,10 @@
       "ecological_plausibility": 0.5,
       "species": null,
       "lineage": "{\"class\": \"Aves\", \"family\": \"Vireonidae\"}",
-      "cluster_id": null,
-      "artefact_flag": false,
-      "priority_score": 0.44553547511513736,
-      "explanation": "Verdict=possible_novel (votes: possible_novel=0.74; conflict=no [single_or_non_bio]); dominant=image (single modality, 0.9x conf=0.82, qual=0.65); novelty=0.89 (knn=0.88, maha=0.90, energy=0.72, msp=0.85); closest_taxon=151.Black_capped_Vireo (class=Aves, family=Vireonidae); priority=0.45 [novelty=0.89, coherence=0.00, recurrence=0.33, eco_anomaly=0.50, quality=0.65, artefact_penalty=0.00]."
+      "cluster_id": "image_0001",
+      "artefact_flag": true,
+      "priority_score": 0.3455801890295317,
+      "explanation": "Verdict=possible_novel (votes: possible_novel=0.74; conflict=no [single_or_non_bio]); dominant=image (single modality, 0.9x conf=0.82, qual=0.65); novelty=0.89 (knn=0.88, maha=0.90, energy=0.72, msp=0.85); closest_taxon=151.Black_capped_Vireo (class=Aves, family=Vireonidae); priority=0.35 [novelty=0.89, coherence=0.33, recurrence=0.33, eco_anomaly=0.50, quality=0.65, artefact_penalty=1.00]."
     },
     {
       "event_id": "demo_novel_cluster_03",
@@ -397,10 +397,10 @@
       "ecological_plausibility": 0.5,
       "species": null,
       "lineage": "{\"class\": \"Aves\", \"family\": \"Vireonidae\"}",
-      "cluster_id": null,
-      "artefact_flag": false,
-      "priority_score": 0.44355535868145013,
-      "explanation": "Verdict=possible_novel (votes: possible_novel=0.74; conflict=no [single_or_non_bio]); dominant=image (single modality, 0.9x conf=0.82, qual=0.64); novelty=0.89 (knn=0.88, maha=0.90, energy=0.72, msp=0.85); closest_taxon=151.Black_capped_Vireo (class=Aves, family=Vireonidae); priority=0.44 [novelty=0.89, coherence=0.00, recurrence=0.33, eco_anomaly=0.50, quality=0.64, artefact_penalty=0.00]."
+      "cluster_id": "image_0001",
+      "artefact_flag": true,
+      "priority_score": 0.34360007259584446,
+      "explanation": "Verdict=possible_novel (votes: possible_novel=0.74; conflict=no [single_or_non_bio]); dominant=image (single modality, 0.9x conf=0.82, qual=0.64); novelty=0.89 (knn=0.88, maha=0.90, energy=0.72, msp=0.85); closest_taxon=151.Black_capped_Vireo (class=Aves, family=Vireonidae); priority=0.34 [novelty=0.89, coherence=0.33, recurrence=0.33, eco_anomaly=0.50, quality=0.64, artefact_penalty=1.00]."
     },
     {
       "event_id": "demo_novel_cluster_04",
@@ -411,10 +411,10 @@
       "ecological_plausibility": 0.5,
       "species": null,
       "lineage": "{\"class\": \"Aves\", \"family\": \"Vireonidae\"}",
-      "cluster_id": null,
-      "artefact_flag": false,
-      "priority_score": 0.4427211618307725,
-      "explanation": "Verdict=possible_novel (votes: possible_novel=0.74; conflict=no [single_or_non_bio]); dominant=image (single modality, 0.9x conf=0.82, qual=0.63); novelty=0.89 (knn=0.88, maha=0.90, energy=0.72, msp=0.85); closest_taxon=151.Black_capped_Vireo (class=Aves, family=Vireonidae); priority=0.44 [novelty=0.89, coherence=0.00, recurrence=0.33, eco_anomaly=0.50, quality=0.63, artefact_penalty=0.00]."
+      "cluster_id": "image_0001",
+      "artefact_flag": true,
+      "priority_score": 0.3427658757451668,
+      "explanation": "Verdict=possible_novel (votes: possible_novel=0.74; conflict=no [single_or_non_bio]); dominant=image (single modality, 0.9x conf=0.82, qual=0.63); novelty=0.89 (knn=0.88, maha=0.90, energy=0.72, msp=0.85); closest_taxon=151.Black_capped_Vireo (class=Aves, family=Vireonidae); priority=0.34 [novelty=0.89, coherence=0.33, recurrence=0.33, eco_anomaly=0.50, quality=0.63, artefact_penalty=1.00]."
     },
     {
       "event_id": "demo_novel_cluster_05",
