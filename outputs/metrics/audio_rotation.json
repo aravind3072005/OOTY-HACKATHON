@@ -1,0 +1,2055 @@
+{
+  "evaluation_protocol": "repeated_leave_k_classes_out",
+  "num_rotations": 24,
+  "metric_definitions": {
+    "unknown_recall": "ROC recall on test_unknown at the 95% known-TPR threshold.",
+    "unknown_recall_possible_novel": "Fraction of test_unknown clips assigned verdict == 'possible_novel'.",
+    "unknown_recall_possible_novel_or_ambiguous": "Fraction of test_unknown clips assigned verdict in {'possible_novel', 'ambiguous'}.",
+    "clustering": "HDBSCAN on L2-normalized test_unknown embeddings with min_cluster_size=cluster_min_size."
+  },
+  "headline_metrics": {
+    "novelty_auroc": {
+      "mean": 0.9646081349206349,
+      "std": 0.03391739255583012,
+      "min": 0.8535714285714286,
+      "max": 0.998611111111111
+    },
+    "novelty_aupr": {
+      "mean": 0.9857576071819322,
+      "std": 0.014377296711879857,
+      "min": 0.9431574010666041,
+      "max": 0.9995161365734946
+    },
+    "fpr_at_95_tpr": {
+      "mean": 0.15575396825396823,
+      "std": 0.1431840120707379,
+      "min": 0.0,
+      "max": 0.5714285714285714
+    },
+    "unknown_recall": {
+      "mean": 0.9652777777777778,
+      "std": 0.012187450538044618,
+      "min": 0.95,
+      "max": 1.0
+    },
+    "unknown_recall_possible_novel": {
+      "mean": 0.6513888888888889,
+      "std": 0.1861784703973748,
+      "min": 0.125,
+      "max": 0.9166666666666666
+    },
+    "unknown_recall_possible_novel_or_ambiguous": {
+      "mean": 0.7010416666666668,
+      "std": 0.1758792807923578,
+      "min": 0.24166666666666667,
+      "max": 0.9166666666666666
+    },
+    "known_accuracy": {
+      "mean": 0.9136904761904762,
+      "std": 0.05403787234681078,
+      "min": 0.8333333333333334,
+      "max": 1.0
+    },
+    "open_set_F1": {
+      "mean": 0.7228763715272618,
+      "std": 0.13469272888250144,
+      "min": 0.3333333333333333,
+      "max": 0.9250693802035153
+    },
+    "noise_gate_F1": {
+      "mean": 0.965075082030609,
+      "std": 0.024232283321529116,
+      "min": 0.8687258687258688,
+      "max": 0.9889624724061811
+    },
+    "cluster_purity": {
+      "mean": 0.9322916666666666,
+      "std": 0.10834167969985138,
+      "min": 0.625,
+      "max": 1.0
+    },
+    "cluster_nmi": {
+      "mean": 0.8597234549588727,
+      "std": 0.11471596203891889,
+      "min": 0.5378179735881833,
+      "max": 1.0
+    }
+  },
+  "verdict_confusion_mean": {
+    "mean_counts": {
+      "true_known": {
+        "known": 37.291666666666664,
+        "possible_novel": 0.8333333333333334,
+        "ambiguous": 3.25,
+        "noise": 0.625
+      },
+      "true_unknown": {
+        "known": 26.541666666666668,
+        "possible_novel": 78.16666666666667,
+        "ambiguous": 5.958333333333333,
+        "noise": 9.333333333333334
+      }
+    },
+    "mean_rates": {
+      "true_known": {
+        "known": 0.8878968253968255,
+        "possible_novel": 0.01984126984126984,
+        "ambiguous": 0.07738095238095237,
+        "noise": 0.014880952380952378
+      },
+      "true_unknown": {
+        "known": 0.2211805555555556,
+        "possible_novel": 0.6513888888888888,
+        "ambiguous": 0.049652777777777775,
+        "noise": 0.07777777777777779
+      }
+    }
+  },
+  "ablation": {
+    "table": [
+      {
+        "score": "knn",
+        "with_contrastive": false,
+        "novelty_auroc_mean": 0.9780547288359789,
+        "novelty_auroc_std": 0.021837699814600788,
+        "novelty_auroc_min": 0.9168650793650794,
+        "novelty_auroc_max": 0.9992063492063492
+      },
+      {
+        "score": "maha",
+        "with_contrastive": false,
+        "novelty_auroc_mean": 0.9713707010582011,
+        "novelty_auroc_std": 0.02100296501186769,
+        "novelty_auroc_min": 0.9255952380952381,
+        "novelty_auroc_max": 0.9992063492063492
+      },
+      {
+        "score": "energy",
+        "with_contrastive": false,
+        "novelty_auroc_mean": 0.961400462962963,
+        "novelty_auroc_std": 0.04244434907967833,
+        "novelty_auroc_min": 0.8422619047619048,
+        "novelty_auroc_max": 0.9984126984126984
+      },
+      {
+        "score": "msp",
+        "with_contrastive": false,
+        "novelty_auroc_mean": 0.9262896825396826,
+        "novelty_auroc_std": 0.0515487413756424,
+        "novelty_auroc_min": 0.7945436507936507,
+        "novelty_auroc_max": 0.9972222222222222
+      },
+      {
+        "score": "combined",
+        "with_contrastive": false,
+        "novelty_auroc_mean": 0.977744708994709,
+        "novelty_auroc_std": 0.01929027147839404,
+        "novelty_auroc_min": 0.9291666666666667,
+        "novelty_auroc_max": 0.998611111111111
+      },
+      {
+        "score": "logistic_combiner",
+        "with_contrastive": false,
+        "novelty_auroc_mean": 0.969642857142857,
+        "novelty_auroc_std": 0.03247423530231018,
+        "novelty_auroc_min": 0.8932539682539682,
+        "novelty_auroc_max": 0.9994047619047619
+      },
+      {
+        "score": "knn",
+        "with_contrastive": true,
+        "novelty_auroc_mean": 0.9437582671957673,
+        "novelty_auroc_std": 0.03968183610349594,
+        "novelty_auroc_min": 0.8625,
+        "novelty_auroc_max": 0.994642857142857
+      },
+      {
+        "score": "maha",
+        "with_contrastive": true,
+        "novelty_auroc_mean": 0.9383597883597883,
+        "novelty_auroc_std": 0.043055152353259615,
+        "novelty_auroc_min": 0.8416666666666667,
+        "novelty_auroc_max": 0.9956349206349205
+      },
+      {
+        "score": "energy",
+        "with_contrastive": true,
+        "novelty_auroc_mean": 0.961400462962963,
+        "novelty_auroc_std": 0.04244434907967833,
+        "novelty_auroc_min": 0.8422619047619048,
+        "novelty_auroc_max": 0.9984126984126984
+      },
+      {
+        "score": "msp",
+        "with_contrastive": true,
+        "novelty_auroc_mean": 0.9262896825396826,
+        "novelty_auroc_std": 0.0515487413756424,
+        "novelty_auroc_min": 0.7945436507936507,
+        "novelty_auroc_max": 0.9972222222222222
+      },
+      {
+        "score": "combined",
+        "with_contrastive": true,
+        "novelty_auroc_mean": 0.943051421957672,
+        "novelty_auroc_std": 0.03873492900610617,
+        "novelty_auroc_min": 0.8605158730158731,
+        "novelty_auroc_max": 0.9950396825396826
+      },
+      {
+        "score": "logistic_combiner",
+        "with_contrastive": true,
+        "novelty_auroc_mean": 0.9442294973544975,
+        "novelty_auroc_std": 0.0527299840743675,
+        "novelty_auroc_min": 0.7869047619047619,
+        "novelty_auroc_max": 0.9972222222222222
+      }
+    ],
+    "selection_is_test_independent": true,
+    "conclusion": "Tied: rank-normalised combined (0.978) matches the best single score (knn = 0.978) while beating the learned logistic combiner (0.970) without fitting weights on small validation unknown sets. Frozen PANNs embeddings also outperform SupCon projection for open-set novelty (combined PANNs 0.978 vs SupCon 0.943)."
+  },
+  "per_unknown_class": [
+    {
+      "species": "rooster",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.903968253968254,
+      "auroc_vs_known_std": 0.14668510028116294,
+      "auroc_vs_known_min": 0.6125,
+      "novel_verdict_rate_mean": 0.6583333333333333,
+      "mean_novelty_score": 0.5791913248165451,
+      "top_nearest_known_species": [
+        {
+          "species": "hen",
+          "count": 80
+        },
+        {
+          "species": "cow",
+          "count": 62
+        },
+        {
+          "species": "crow",
+          "count": 60
+        }
+      ]
+    },
+    {
+      "species": "hen",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9090277777777778,
+      "auroc_vs_known_std": 0.08715948255912721,
+      "auroc_vs_known_min": 0.7833333333333334,
+      "novel_verdict_rate_mean": 0.5708333333333334,
+      "mean_novelty_score": 0.47731254102444254,
+      "top_nearest_known_species": [
+        {
+          "species": "rooster",
+          "count": 119
+        },
+        {
+          "species": "crow",
+          "count": 64
+        },
+        {
+          "species": "chirping_birds",
+          "count": 39
+        }
+      ]
+    },
+    {
+      "species": "chirping_birds",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.923015873015873,
+      "auroc_vs_known_std": 0.03764720833326804,
+      "auroc_vs_known_min": 0.8863095238095238,
+      "novel_verdict_rate_mean": 0.2833333333333333,
+      "mean_novelty_score": 0.40165024513839254,
+      "top_nearest_known_species": [
+        {
+          "species": "crickets",
+          "count": 185
+        },
+        {
+          "species": "crow",
+          "count": 46
+        },
+        {
+          "species": "frog",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "species": "dog",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9623015873015873,
+      "auroc_vs_known_std": 0.037103705114618316,
+      "auroc_vs_known_min": 0.8875,
+      "novel_verdict_rate_mean": 0.6166666666666666,
+      "mean_novelty_score": 0.6447153769126533,
+      "top_nearest_known_species": [
+        {
+          "species": "pig",
+          "count": 130
+        },
+        {
+          "species": "crickets",
+          "count": 57
+        },
+        {
+          "species": "cat",
+          "count": 40
+        }
+      ]
+    },
+    {
+      "species": "insects",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9712301587301587,
+      "auroc_vs_known_std": 0.03794406181020412,
+      "auroc_vs_known_min": 0.8904761904761904,
+      "novel_verdict_rate_mean": 0.5041666666666668,
+      "mean_novelty_score": 0.5231762088203401,
+      "top_nearest_known_species": [
+        {
+          "species": "crickets",
+          "count": 191
+        },
+        {
+          "species": "crow",
+          "count": 15
+        },
+        {
+          "species": "frog",
+          "count": 15
+        }
+      ]
+    },
+    {
+      "species": "crickets",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9752976190476191,
+      "auroc_vs_known_std": 0.020211087254202252,
+      "auroc_vs_known_min": 0.9386904761904762,
+      "novel_verdict_rate_mean": 0.15000000000000002,
+      "mean_novelty_score": 0.5148250595561599,
+      "top_nearest_known_species": [
+        {
+          "species": "chirping_birds",
+          "count": 124
+        },
+        {
+          "species": "crow",
+          "count": 41
+        },
+        {
+          "species": "dog",
+          "count": 27
+        }
+      ]
+    },
+    {
+      "species": "frog",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9795634920634922,
+      "auroc_vs_known_std": 0.008853298221159928,
+      "auroc_vs_known_min": 0.9630952380952382,
+      "novel_verdict_rate_mean": 0.8083333333333332,
+      "mean_novelty_score": 0.6464012694959421,
+      "top_nearest_known_species": [
+        {
+          "species": "crickets",
+          "count": 158
+        },
+        {
+          "species": "crow",
+          "count": 42
+        },
+        {
+          "species": "chirping_birds",
+          "count": 22
+        }
+      ]
+    },
+    {
+      "species": "cat",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.983829365079365,
+      "auroc_vs_known_std": 0.01998386261597517,
+      "auroc_vs_known_min": 0.9422619047619047,
+      "novel_verdict_rate_mean": 0.7791666666666667,
+      "mean_novelty_score": 0.6176683530171831,
+      "top_nearest_known_species": [
+        {
+          "species": "dog",
+          "count": 100
+        },
+        {
+          "species": "pig",
+          "count": 95
+        },
+        {
+          "species": "frog",
+          "count": 26
+        }
+      ]
+    },
+    {
+      "species": "crow",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9843253968253968,
+      "auroc_vs_known_std": 0.012197137213733058,
+      "auroc_vs_known_min": 0.9583333333333334,
+      "novel_verdict_rate_mean": 0.7625000000000001,
+      "mean_novelty_score": 0.6366773206221591,
+      "top_nearest_known_species": [
+        {
+          "species": "crickets",
+          "count": 136
+        },
+        {
+          "species": "chirping_birds",
+          "count": 79
+        },
+        {
+          "species": "frog",
+          "count": 18
+        }
+      ]
+    },
+    {
+      "species": "sheep",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9881944444444445,
+      "auroc_vs_known_std": 0.026398024734372506,
+      "auroc_vs_known_min": 0.9291666666666667,
+      "novel_verdict_rate_mean": 0.8666666666666667,
+      "mean_novelty_score": 0.8176566726658647,
+      "top_nearest_known_species": [
+        {
+          "species": "cow",
+          "count": 109
+        },
+        {
+          "species": "insects",
+          "count": 36
+        },
+        {
+          "species": "cat",
+          "count": 34
+        }
+      ]
+    },
+    {
+      "species": "pig",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9963293650793651,
+      "auroc_vs_known_std": 0.0029844462215260653,
+      "auroc_vs_known_min": 0.9904761904761904,
+      "novel_verdict_rate_mean": 0.8625000000000002,
+      "mean_novelty_score": 0.7355888077968592,
+      "top_nearest_known_species": [
+        {
+          "species": "dog",
+          "count": 93
+        },
+        {
+          "species": "cat",
+          "count": 40
+        },
+        {
+          "species": "frog",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "species": "cow",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9982142857142856,
+      "auroc_vs_known_std": 0.0028752731639264655,
+      "auroc_vs_known_min": 0.9922619047619048,
+      "novel_verdict_rate_mean": 0.9541666666666666,
+      "mean_novelty_score": 0.751133564267739,
+      "top_nearest_known_species": [
+        {
+          "species": "crickets",
+          "count": 115
+        },
+        {
+          "species": "insects",
+          "count": 80
+        },
+        {
+          "species": "rooster",
+          "count": 19
+        }
+      ]
+    }
+  ],
+  "hardest_unknown_classes": [
+    {
+      "species": "rooster",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.903968253968254,
+      "auroc_vs_known_std": 0.14668510028116294,
+      "auroc_vs_known_min": 0.6125,
+      "novel_verdict_rate_mean": 0.6583333333333333,
+      "mean_novelty_score": 0.5791913248165451,
+      "top_nearest_known_species": [
+        {
+          "species": "hen",
+          "count": 80
+        },
+        {
+          "species": "cow",
+          "count": 62
+        },
+        {
+          "species": "crow",
+          "count": 60
+        }
+      ]
+    },
+    {
+      "species": "hen",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.9090277777777778,
+      "auroc_vs_known_std": 0.08715948255912721,
+      "auroc_vs_known_min": 0.7833333333333334,
+      "novel_verdict_rate_mean": 0.5708333333333334,
+      "mean_novelty_score": 0.47731254102444254,
+      "top_nearest_known_species": [
+        {
+          "species": "rooster",
+          "count": 119
+        },
+        {
+          "species": "crow",
+          "count": 64
+        },
+        {
+          "species": "chirping_birds",
+          "count": 39
+        }
+      ]
+    },
+    {
+      "species": "chirping_birds",
+      "rotations_as_unknown": 6,
+      "total_test_clips": 240,
+      "auroc_vs_known_mean": 0.923015873015873,
+      "auroc_vs_known_std": 0.03764720833326804,
+      "auroc_vs_known_min": 0.8863095238095238,
+      "novel_verdict_rate_mean": 0.2833333333333333,
+      "mean_novelty_score": 0.40165024513839254,
+      "top_nearest_known_species": [
+        {
+          "species": "crickets",
+          "count": 185
+        },
+        {
+          "species": "crow",
+          "count": 46
+        },
+        {
+          "species": "frog",
+          "count": 6
+        }
+      ]
+    }
+  ],
+  "rotations": [
+    {
+      "rotation": 0,
+      "repeat": 0,
+      "fold": 0,
+      "test_unknown_classes": [
+        "cat",
+        "frog",
+        "hen"
+      ],
+      "val_unknown_classes": [
+        "pig",
+        "sheep"
+      ],
+      "known_classes": [
+        "chirping_birds",
+        "cow",
+        "crickets",
+        "crow",
+        "dog",
+        "insects",
+        "rooster"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9234126984126985,
+      "novelty_aupr": 0.9750844056361564,
+      "fpr_at_95_tpr": 0.47619047619047616,
+      "unknown_recall": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.7166666666666667,
+      "unknown_recall_possible_novel_or_ambiguous": 0.7333333333333333,
+      "known_accuracy": 0.9761904761904762,
+      "open_set_F1": 0.765886287625418,
+      "noise_gate_F1": 0.9844097995545658,
+      "cluster_purity": 0.9916666666666667,
+      "cluster_nmi": 0.9604656493409476,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.016666666666666666,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 37,
+          "possible_novel": 1,
+          "ambiguous": 4,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 32,
+          "possible_novel": 86,
+          "ambiguous": 2,
+          "noise": 0
+        }
+      },
+      "lower_threshold": 0.3545454545454545,
+      "upper_threshold": 0.3545454545454545,
+      "noise_gate_threshold": 0.6951407194137573,
+      "noise_gate_validation_F1": 0.9823008849557522,
+      "open_set_representation": "SupCon projection",
+      "validation_novelty_auroc": {
+        "panns": 0.9891369047619047,
+        "supcon": 0.9944940476190477
+      }
+    },
+    {
+      "rotation": 1,
+      "repeat": 0,
+      "fold": 1,
+      "test_unknown_classes": [
+        "crickets",
+        "pig",
+        "sheep"
+      ],
+      "val_unknown_classes": [
+        "cow",
+        "dog"
+      ],
+      "known_classes": [
+        "cat",
+        "chirping_birds",
+        "crow",
+        "frog",
+        "hen",
+        "insects",
+        "rooster"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9904761904761905,
+      "novelty_aupr": 0.9965928292413275,
+      "fpr_at_95_tpr": 0.047619047619047616,
+      "unknown_recall": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.6,
+      "unknown_recall_possible_novel_or_ambiguous": 0.75,
+      "known_accuracy": 0.9523809523809523,
+      "open_set_F1": 0.6931818181818181,
+      "noise_gate_F1": 0.9629629629629629,
+      "cluster_purity": 0.9583333333333334,
+      "cluster_nmi": 0.8365769785128278,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.05,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 39,
+          "possible_novel": 0,
+          "ambiguous": 3,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 20,
+          "possible_novel": 72,
+          "ambiguous": 18,
+          "noise": 10
+        }
+      },
+      "lower_threshold": 0.33367768595041314,
+      "upper_threshold": 0.33367768595041314,
+      "noise_gate_threshold": 0.648531973361969,
+      "noise_gate_validation_F1": 0.982532751091703,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9866071428571429,
+        "supcon": 0.9592261904761905
+      }
+    },
+    {
+      "rotation": 2,
+      "repeat": 0,
+      "fold": 2,
+      "test_unknown_classes": [
+        "cow",
+        "crow",
+        "dog"
+      ],
+      "val_unknown_classes": [
+        "chirping_birds",
+        "rooster"
+      ],
+      "known_classes": [
+        "cat",
+        "crickets",
+        "frog",
+        "hen",
+        "insects",
+        "pig",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9906746031746032,
+      "novelty_aupr": 0.9965487512626324,
+      "fpr_at_95_tpr": 0.07142857142857142,
+      "unknown_recall": 1.0,
+      "unknown_recall_possible_novel": 0.8583333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8583333333333333,
+      "known_accuracy": 0.8809523809523809,
+      "open_set_F1": 0.8698214285714285,
+      "noise_gate_F1": 0.9674620390455532,
+      "cluster_purity": 1.0,
+      "cluster_nmi": 0.9825735343380856,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.008333333333333333,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 34,
+          "possible_novel": 1,
+          "ambiguous": 5,
+          "noise": 2
+        },
+        "true_unknown": {
+          "known": 9,
+          "possible_novel": 103,
+          "ambiguous": 0,
+          "noise": 8
+        }
+      },
+      "lower_threshold": 0.9411157024793387,
+      "upper_threshold": 0.9411157024793387,
+      "noise_gate_threshold": 0.509148120880127,
+      "noise_gate_validation_F1": 0.9934354485776805,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.7644345238095238,
+        "supcon": 0.5938988095238096
+      }
+    },
+    {
+      "rotation": 3,
+      "repeat": 0,
+      "fold": 3,
+      "test_unknown_classes": [
+        "chirping_birds",
+        "insects",
+        "rooster"
+      ],
+      "val_unknown_classes": [
+        "cat",
+        "hen"
+      ],
+      "known_classes": [
+        "cow",
+        "crickets",
+        "crow",
+        "dog",
+        "frog",
+        "pig",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9672619047619048,
+      "novelty_aupr": 0.9872734984688429,
+      "fpr_at_95_tpr": 0.19047619047619047,
+      "unknown_recall": 0.975,
+      "unknown_recall_possible_novel": 0.5333333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.6,
+      "known_accuracy": 0.8333333333333334,
+      "open_set_F1": 0.6478260869565218,
+      "noise_gate_F1": 0.974025974025974,
+      "cluster_purity": 0.9583333333333334,
+      "cluster_nmi": 0.8626768454347035,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.09166666666666666,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 38,
+          "possible_novel": 0,
+          "ambiguous": 3,
+          "noise": 1
+        },
+        "true_unknown": {
+          "known": 40,
+          "possible_novel": 64,
+          "ambiguous": 8,
+          "noise": 8
+        }
+      },
+      "lower_threshold": 0.3576446280991734,
+      "upper_threshold": 0.3576446280991734,
+      "noise_gate_threshold": 0.5322604775428772,
+      "noise_gate_validation_F1": 0.9934354485776805,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9970238095238095,
+        "supcon": 0.9773809523809524
+      }
+    },
+    {
+      "rotation": 4,
+      "repeat": 1,
+      "fold": 0,
+      "test_unknown_classes": [
+        "cow",
+        "pig",
+        "rooster"
+      ],
+      "val_unknown_classes": [
+        "hen",
+        "sheep"
+      ],
+      "known_classes": [
+        "cat",
+        "chirping_birds",
+        "crickets",
+        "crow",
+        "dog",
+        "frog",
+        "insects"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.998611111111111,
+      "novelty_aupr": 0.9995161365734946,
+      "fpr_at_95_tpr": 0.0,
+      "unknown_recall": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.9166666666666666,
+      "unknown_recall_possible_novel_or_ambiguous": 0.9166666666666666,
+      "known_accuracy": 0.9047619047619048,
+      "open_set_F1": 0.9250693802035153,
+      "noise_gate_F1": 0.9601769911504425,
+      "cluster_purity": 0.9666666666666667,
+      "cluster_nmi": 0.8657367458953311,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.025,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 37,
+          "possible_novel": 0,
+          "ambiguous": 5,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 3,
+          "possible_novel": 110,
+          "ambiguous": 0,
+          "noise": 7
+        }
+      },
+      "lower_threshold": 0.35082644628099174,
+      "upper_threshold": 0.35082644628099174,
+      "noise_gate_threshold": 0.6917743682861328,
+      "noise_gate_validation_F1": 0.9713024282560706,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9915178571428571,
+        "supcon": 0.9757440476190476
+      }
+    },
+    {
+      "rotation": 5,
+      "repeat": 1,
+      "fold": 1,
+      "test_unknown_classes": [
+        "dog",
+        "hen",
+        "sheep"
+      ],
+      "val_unknown_classes": [
+        "chirping_birds",
+        "insects"
+      ],
+      "known_classes": [
+        "cat",
+        "cow",
+        "crickets",
+        "crow",
+        "frog",
+        "pig",
+        "rooster"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9466269841269841,
+      "novelty_aupr": 0.9798289213510433,
+      "fpr_at_95_tpr": 0.2857142857142857,
+      "unknown_recall": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.6333333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.6416666666666667,
+      "known_accuracy": 0.8571428571428571,
+      "open_set_F1": 0.7086214476997481,
+      "noise_gate_F1": 0.9757174392935982,
+      "cluster_purity": 1.0,
+      "cluster_nmi": 1.0,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.0,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 37,
+          "possible_novel": 1,
+          "ambiguous": 3,
+          "noise": 1
+        },
+        "true_unknown": {
+          "known": 40,
+          "possible_novel": 76,
+          "ambiguous": 1,
+          "noise": 3
+        }
+      },
+      "lower_threshold": 0.669421487603305,
+      "upper_threshold": 0.669421487603305,
+      "noise_gate_threshold": 0.7032398581504822,
+      "noise_gate_validation_F1": 0.9867256637168141,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9276785714285715,
+        "supcon": 0.85
+      }
+    },
+    {
+      "rotation": 6,
+      "repeat": 1,
+      "fold": 2,
+      "test_unknown_classes": [
+        "chirping_birds",
+        "crow",
+        "insects"
+      ],
+      "val_unknown_classes": [
+        "cat",
+        "frog"
+      ],
+      "known_classes": [
+        "cow",
+        "crickets",
+        "dog",
+        "hen",
+        "pig",
+        "rooster",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9692460317460319,
+      "novelty_aupr": 0.9883552947061311,
+      "fpr_at_95_tpr": 0.16666666666666666,
+      "unknown_recall": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.44166666666666665,
+      "unknown_recall_possible_novel_or_ambiguous": 0.5083333333333333,
+      "known_accuracy": 0.9047619047619048,
+      "open_set_F1": 0.5845040768671286,
+      "noise_gate_F1": 0.971677559912854,
+      "cluster_purity": 0.9333333333333333,
+      "cluster_nmi": 0.7936318339927046,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.13333333333333333,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 39,
+          "possible_novel": 0,
+          "ambiguous": 2,
+          "noise": 1
+        },
+        "true_unknown": {
+          "known": 52,
+          "possible_novel": 53,
+          "ambiguous": 8,
+          "noise": 7
+        }
+      },
+      "lower_threshold": 0.4280991735537189,
+      "upper_threshold": 0.4280991735537189,
+      "noise_gate_threshold": 0.4954793453216553,
+      "noise_gate_validation_F1": 0.9956140350877193,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9858630952380952,
+        "supcon": 0.9599702380952381
+      }
+    },
+    {
+      "rotation": 7,
+      "repeat": 1,
+      "fold": 3,
+      "test_unknown_classes": [
+        "cat",
+        "crickets",
+        "frog"
+      ],
+      "val_unknown_classes": [
+        "pig",
+        "rooster"
+      ],
+      "known_classes": [
+        "chirping_birds",
+        "cow",
+        "crow",
+        "dog",
+        "hen",
+        "insects",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9940476190476191,
+      "novelty_aupr": 0.9980641205602169,
+      "fpr_at_95_tpr": 0.0,
+      "unknown_recall": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.7583333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.9,
+      "known_accuracy": 1.0,
+      "open_set_F1": 0.8029610367822841,
+      "noise_gate_F1": 0.9691629955947136,
+      "cluster_purity": 0.9166666666666666,
+      "cluster_nmi": 0.7575217873376611,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.15833333333333333,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 40,
+          "possible_novel": 0,
+          "ambiguous": 2,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 6,
+          "possible_novel": 91,
+          "ambiguous": 17,
+          "noise": 6
+        }
+      },
+      "lower_threshold": 0.6564049586776856,
+      "upper_threshold": 0.6564049586776856,
+      "noise_gate_threshold": 0.8248628973960876,
+      "noise_gate_validation_F1": 0.9912280701754386,
+      "open_set_representation": "SupCon projection",
+      "validation_novelty_auroc": {
+        "panns": 0.9224702380952381,
+        "supcon": 0.9258928571428572
+      }
+    },
+    {
+      "rotation": 8,
+      "repeat": 2,
+      "fold": 0,
+      "test_unknown_classes": [
+        "cat",
+        "crickets",
+        "rooster"
+      ],
+      "val_unknown_classes": [
+        "cow",
+        "pig"
+      ],
+      "known_classes": [
+        "chirping_birds",
+        "crow",
+        "dog",
+        "frog",
+        "hen",
+        "insects",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.8535714285714286,
+      "novelty_aupr": 0.9431574010666041,
+      "fpr_at_95_tpr": 0.5714285714285714,
+      "unknown_recall": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.125,
+      "unknown_recall_possible_novel_or_ambiguous": 0.24166666666666667,
+      "known_accuracy": 0.9523809523809523,
+      "open_set_F1": 0.3333333333333333,
+      "noise_gate_F1": 0.967032967032967,
+      "cluster_purity": 1.0,
+      "cluster_nmi": 0.945931951662755,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.041666666666666664,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 39,
+          "possible_novel": 0,
+          "ambiguous": 3,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 84,
+          "possible_novel": 15,
+          "ambiguous": 14,
+          "noise": 7
+        }
+      },
+      "lower_threshold": 0.3673553719008264,
+      "upper_threshold": 0.3673553719008264,
+      "noise_gate_threshold": 0.5988510251045227,
+      "noise_gate_validation_F1": 0.9891067538126361,
+      "open_set_representation": "SupCon projection",
+      "validation_novelty_auroc": {
+        "panns": 0.9837797619047619,
+        "supcon": 0.9916666666666667
+      }
+    },
+    {
+      "rotation": 9,
+      "repeat": 2,
+      "fold": 1,
+      "test_unknown_classes": [
+        "cow",
+        "insects",
+        "pig"
+      ],
+      "val_unknown_classes": [
+        "crow",
+        "dog"
+      ],
+      "known_classes": [
+        "cat",
+        "chirping_birds",
+        "crickets",
+        "frog",
+        "hen",
+        "rooster",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.998015873015873,
+      "novelty_aupr": 0.9992909204058766,
+      "fpr_at_95_tpr": 0.023809523809523808,
+      "unknown_recall": 0.9916666666666667,
+      "unknown_recall_possible_novel": 0.825,
+      "unknown_recall_possible_novel_or_ambiguous": 0.875,
+      "known_accuracy": 0.9285714285714286,
+      "open_set_F1": 0.8520547945205479,
+      "noise_gate_F1": 0.973568281938326,
+      "cluster_purity": 0.975,
+      "cluster_nmi": 0.861128171752621,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.058333333333333334,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 39,
+          "possible_novel": 0,
+          "ambiguous": 3,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 10,
+          "possible_novel": 99,
+          "ambiguous": 6,
+          "noise": 5
+        }
+      },
+      "lower_threshold": 0.42892561983471067,
+      "upper_threshold": 0.42892561983471067,
+      "noise_gate_threshold": 0.6281703114509583,
+      "noise_gate_validation_F1": 0.9824561403508771,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9714285714285714,
+        "supcon": 0.9605654761904762
+      }
+    },
+    {
+      "rotation": 10,
+      "repeat": 2,
+      "fold": 2,
+      "test_unknown_classes": [
+        "chirping_birds",
+        "crow",
+        "dog"
+      ],
+      "val_unknown_classes": [
+        "frog",
+        "sheep"
+      ],
+      "known_classes": [
+        "cat",
+        "cow",
+        "crickets",
+        "hen",
+        "insects",
+        "pig",
+        "rooster"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9503968253968254,
+      "novelty_aupr": 0.9770379159052183,
+      "fpr_at_95_tpr": 0.19047619047619047,
+      "unknown_recall": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.5333333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.5666666666666667,
+      "known_accuracy": 0.9285714285714286,
+      "open_set_F1": 0.6478260869565218,
+      "noise_gate_F1": 0.9779735682819384,
+      "cluster_purity": 0.9666666666666667,
+      "cluster_nmi": 0.8398495123237768,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.1,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 37,
+          "possible_novel": 0,
+          "ambiguous": 4,
+          "noise": 1
+        },
+        "true_unknown": {
+          "known": 49,
+          "possible_novel": 64,
+          "ambiguous": 4,
+          "noise": 3
+        }
+      },
+      "lower_threshold": 0.3840909090909091,
+      "upper_threshold": 0.3840909090909091,
+      "noise_gate_threshold": 0.7979447245597839,
+      "noise_gate_validation_F1": 0.9889624724061811,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9901785714285715,
+        "supcon": 0.9755952380952381
+      }
+    },
+    {
+      "rotation": 11,
+      "repeat": 2,
+      "fold": 3,
+      "test_unknown_classes": [
+        "frog",
+        "hen",
+        "sheep"
+      ],
+      "val_unknown_classes": [
+        "cat",
+        "rooster"
+      ],
+      "known_classes": [
+        "chirping_birds",
+        "cow",
+        "crickets",
+        "crow",
+        "dog",
+        "insects",
+        "pig"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9853174603174604,
+      "novelty_aupr": 0.9945583365772082,
+      "fpr_at_95_tpr": 0.07142857142857142,
+      "unknown_recall": 0.9666666666666667,
+      "unknown_recall_possible_novel": 0.7666666666666667,
+      "unknown_recall_possible_novel_or_ambiguous": 0.7916666666666666,
+      "known_accuracy": 0.8809523809523809,
+      "open_set_F1": 0.8089622641509434,
+      "noise_gate_F1": 0.9823788546255506,
+      "cluster_purity": 0.9833333333333333,
+      "cluster_nmi": 0.9261222829736137,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.016666666666666666,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 37,
+          "possible_novel": 0,
+          "ambiguous": 4,
+          "noise": 1
+        },
+        "true_unknown": {
+          "known": 23,
+          "possible_novel": 92,
+          "ambiguous": 3,
+          "noise": 2
+        }
+      },
+      "lower_threshold": 0.4047520661157025,
+      "upper_threshold": 0.4047520661157025,
+      "noise_gate_threshold": 0.6513106822967529,
+      "noise_gate_validation_F1": 0.9956140350877193,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9849702380952381,
+        "supcon": 0.9821428571428571
+      }
+    },
+    {
+      "rotation": 12,
+      "repeat": 3,
+      "fold": 0,
+      "test_unknown_classes": [
+        "cow",
+        "hen",
+        "pig"
+      ],
+      "val_unknown_classes": [
+        "frog",
+        "sheep"
+      ],
+      "known_classes": [
+        "cat",
+        "chirping_birds",
+        "crickets",
+        "crow",
+        "dog",
+        "insects",
+        "rooster"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.942063492063492,
+      "novelty_aupr": 0.9811648779666607,
+      "fpr_at_95_tpr": 0.2857142857142857,
+      "unknown_recall": 0.95,
+      "unknown_recall_possible_novel": 0.8083333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8083333333333333,
+      "known_accuracy": 0.9761904761904762,
+      "open_set_F1": 0.8159090909090909,
+      "noise_gate_F1": 0.9617977528089887,
+      "cluster_purity": 0.9666666666666667,
+      "cluster_nmi": 0.8592971796721673,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.03333333333333333,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 35,
+          "possible_novel": 3,
+          "ambiguous": 4,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 20,
+          "possible_novel": 97,
+          "ambiguous": 0,
+          "noise": 3
+        }
+      },
+      "lower_threshold": 0.32623966942148763,
+      "upper_threshold": 0.32623966942148763,
+      "noise_gate_threshold": 0.7517662644386292,
+      "noise_gate_validation_F1": 0.9732142857142857,
+      "open_set_representation": "SupCon projection",
+      "validation_novelty_auroc": {
+        "panns": 0.9845238095238096,
+        "supcon": 0.993452380952381
+      }
+    },
+    {
+      "rotation": 13,
+      "repeat": 3,
+      "fold": 1,
+      "test_unknown_classes": [
+        "cat",
+        "frog",
+        "sheep"
+      ],
+      "val_unknown_classes": [
+        "dog",
+        "rooster"
+      ],
+      "known_classes": [
+        "chirping_birds",
+        "cow",
+        "crickets",
+        "crow",
+        "hen",
+        "insects",
+        "pig"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9865079365079366,
+      "novelty_aupr": 0.9953074603353679,
+      "fpr_at_95_tpr": 0.07142857142857142,
+      "unknown_recall": 0.95,
+      "unknown_recall_possible_novel": 0.8833333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.9083333333333333,
+      "known_accuracy": 0.9047619047619048,
+      "open_set_F1": 0.8975979772439949,
+      "noise_gate_F1": 0.9801324503311258,
+      "cluster_purity": 0.9916666666666667,
+      "cluster_nmi": 0.9477131241112539,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.008333333333333333,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 37,
+          "possible_novel": 0,
+          "ambiguous": 4,
+          "noise": 1
+        },
+        "true_unknown": {
+          "known": 9,
+          "possible_novel": 106,
+          "ambiguous": 3,
+          "noise": 2
+        }
+      },
+      "lower_threshold": 0.7227272727272727,
+      "upper_threshold": 0.7227272727272727,
+      "noise_gate_threshold": 0.4101530611515045,
+      "noise_gate_validation_F1": 0.980561555075594,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.8447916666666667,
+        "supcon": 0.8166666666666668
+      }
+    },
+    {
+      "rotation": 14,
+      "repeat": 3,
+      "fold": 2,
+      "test_unknown_classes": [
+        "crow",
+        "dog",
+        "rooster"
+      ],
+      "val_unknown_classes": [
+        "chirping_birds",
+        "insects"
+      ],
+      "known_classes": [
+        "cat",
+        "cow",
+        "crickets",
+        "frog",
+        "hen",
+        "pig",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9291666666666667,
+      "novelty_aupr": 0.9711035260712603,
+      "fpr_at_95_tpr": 0.23809523809523808,
+      "unknown_recall": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.5583333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.5583333333333333,
+      "known_accuracy": 0.8809523809523809,
+      "open_set_F1": 0.6648581131191693,
+      "noise_gate_F1": 0.9734513274336283,
+      "cluster_purity": 1.0,
+      "cluster_nmi": 0.9825735343380854,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.008333333333333333,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 38,
+          "possible_novel": 0,
+          "ambiguous": 3,
+          "noise": 1
+        },
+        "true_unknown": {
+          "known": 50,
+          "possible_novel": 67,
+          "ambiguous": 0,
+          "noise": 3
+        }
+      },
+      "lower_threshold": 0.7047520661157023,
+      "upper_threshold": 0.7047520661157023,
+      "noise_gate_threshold": 0.7529904246330261,
+      "noise_gate_validation_F1": 0.9867256637168141,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9016369047619048,
+        "supcon": 0.790327380952381
+      }
+    },
+    {
+      "rotation": 15,
+      "repeat": 3,
+      "fold": 3,
+      "test_unknown_classes": [
+        "chirping_birds",
+        "crickets",
+        "insects"
+      ],
+      "val_unknown_classes": [
+        "hen",
+        "pig"
+      ],
+      "known_classes": [
+        "cat",
+        "cow",
+        "crow",
+        "dog",
+        "frog",
+        "rooster",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9982142857142857,
+      "novelty_aupr": 0.9993799553833366,
+      "fpr_at_95_tpr": 0.0,
+      "unknown_recall": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.38333333333333336,
+      "unknown_recall_possible_novel_or_ambiguous": 0.4583333333333333,
+      "known_accuracy": 0.9523809523809523,
+      "open_set_F1": 0.5302197802197802,
+      "noise_gate_F1": 0.8687258687258688,
+      "cluster_purity": 0.625,
+      "cluster_nmi": 0.5378179735881833,
+      "hdbscan_n_clusters": 2,
+      "hdbscan_noise_fraction": 0.13333333333333333,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 39,
+          "possible_novel": 2,
+          "ambiguous": 1,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 0,
+          "possible_novel": 46,
+          "ambiguous": 9,
+          "noise": 65
+        }
+      },
+      "lower_threshold": 0.4200413223140495,
+      "upper_threshold": 0.4200413223140495,
+      "noise_gate_threshold": 0.45115312933921814,
+      "noise_gate_validation_F1": 0.991304347826087,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9666666666666667,
+        "supcon": 0.8921130952380952
+      }
+    },
+    {
+      "rotation": 16,
+      "repeat": 4,
+      "fold": 0,
+      "test_unknown_classes": [
+        "chirping_birds",
+        "insects",
+        "pig"
+      ],
+      "val_unknown_classes": [
+        "cow",
+        "frog"
+      ],
+      "known_classes": [
+        "cat",
+        "crickets",
+        "crow",
+        "dog",
+        "hen",
+        "rooster",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9623015873015872,
+      "novelty_aupr": 0.9850607087409597,
+      "fpr_at_95_tpr": 0.19047619047619047,
+      "unknown_recall": 0.975,
+      "unknown_recall_possible_novel": 0.725,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8,
+      "known_accuracy": 1.0,
+      "open_set_F1": 0.7486054607222246,
+      "noise_gate_F1": 0.961038961038961,
+      "cluster_purity": 0.9083333333333333,
+      "cluster_nmi": 0.7619186919135934,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.15,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 36,
+          "possible_novel": 4,
+          "ambiguous": 2,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 12,
+          "possible_novel": 87,
+          "ambiguous": 9,
+          "noise": 12
+        }
+      },
+      "lower_threshold": 0.3303719008264463,
+      "upper_threshold": 0.3303719008264463,
+      "noise_gate_threshold": 0.739975094795227,
+      "noise_gate_validation_F1": 0.9911894273127754,
+      "open_set_representation": "SupCon projection",
+      "validation_novelty_auroc": {
+        "panns": 0.9897321428571428,
+        "supcon": 0.9950892857142857
+      }
+    },
+    {
+      "rotation": 17,
+      "repeat": 4,
+      "fold": 1,
+      "test_unknown_classes": [
+        "cow",
+        "crow",
+        "frog"
+      ],
+      "val_unknown_classes": [
+        "cat",
+        "sheep"
+      ],
+      "known_classes": [
+        "chirping_birds",
+        "crickets",
+        "dog",
+        "hen",
+        "insects",
+        "pig",
+        "rooster"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9922619047619048,
+      "novelty_aupr": 0.997362824362749,
+      "fpr_at_95_tpr": 0.047619047619047616,
+      "unknown_recall": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.825,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8416666666666667,
+      "known_accuracy": 0.8809523809523809,
+      "open_set_F1": 0.8520547945205479,
+      "noise_gate_F1": 0.9844097995545658,
+      "cluster_purity": 0.9666666666666667,
+      "cluster_nmi": 0.838812938971263,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.058333333333333334,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 38,
+          "possible_novel": 0,
+          "ambiguous": 4,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 19,
+          "possible_novel": 99,
+          "ambiguous": 2,
+          "noise": 0
+        }
+      },
+      "lower_threshold": 0.3510330578512397,
+      "upper_threshold": 0.3510330578512397,
+      "noise_gate_threshold": 0.6876466870307922,
+      "noise_gate_validation_F1": 0.9800443458980045,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9936011904761904,
+        "supcon": 0.9607142857142857
+      }
+    },
+    {
+      "rotation": 18,
+      "repeat": 4,
+      "fold": 2,
+      "test_unknown_classes": [
+        "cat",
+        "dog",
+        "sheep"
+      ],
+      "val_unknown_classes": [
+        "hen",
+        "rooster"
+      ],
+      "known_classes": [
+        "chirping_birds",
+        "cow",
+        "crickets",
+        "crow",
+        "frog",
+        "insects",
+        "pig"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9196428571428571,
+      "novelty_aupr": 0.9540764094932561,
+      "fpr_at_95_tpr": 0.19047619047619047,
+      "unknown_recall": 0.975,
+      "unknown_recall_possible_novel": 0.36666666666666664,
+      "unknown_recall_possible_novel_or_ambiguous": 0.375,
+      "known_accuracy": 0.8333333333333334,
+      "open_set_F1": 0.5118806972043175,
+      "noise_gate_F1": 0.9471458773784355,
+      "cluster_purity": 1.0,
+      "cluster_nmi": 0.9707644008043961,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.016666666666666666,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 32,
+          "possible_novel": 3,
+          "ambiguous": 5,
+          "noise": 2
+        },
+        "true_unknown": {
+          "known": 56,
+          "possible_novel": 44,
+          "ambiguous": 1,
+          "noise": 19
+        }
+      },
+      "lower_threshold": 0.3299586776859504,
+      "upper_threshold": 0.3299586776859504,
+      "noise_gate_threshold": 0.7806845307350159,
+      "noise_gate_validation_F1": 0.9956140350877193,
+      "open_set_representation": "SupCon projection",
+      "validation_novelty_auroc": {
+        "panns": 0.9663690476190476,
+        "supcon": 0.9901785714285715
+      }
+    },
+    {
+      "rotation": 19,
+      "repeat": 4,
+      "fold": 3,
+      "test_unknown_classes": [
+        "crickets",
+        "hen",
+        "rooster"
+      ],
+      "val_unknown_classes": [
+        "chirping_birds",
+        "insects"
+      ],
+      "known_classes": [
+        "cat",
+        "cow",
+        "crow",
+        "dog",
+        "frog",
+        "pig",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9930555555555556,
+      "novelty_aupr": 0.9974914705903415,
+      "fpr_at_95_tpr": 0.023809523809523808,
+      "unknown_recall": 0.975,
+      "unknown_recall_possible_novel": 0.7333333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8,
+      "known_accuracy": 0.8809523809523809,
+      "open_set_F1": 0.7775743707093821,
+      "noise_gate_F1": 0.9361702127659575,
+      "cluster_purity": 0.675,
+      "cluster_nmi": 0.7217645278086109,
+      "hdbscan_n_clusters": 2,
+      "hdbscan_noise_fraction": 0.008333333333333333,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 39,
+          "possible_novel": 1,
+          "ambiguous": 1,
+          "noise": 1
+        },
+        "true_unknown": {
+          "known": 3,
+          "possible_novel": 88,
+          "ambiguous": 8,
+          "noise": 21
+        }
+      },
+      "lower_threshold": 0.3376033057851238,
+      "upper_threshold": 0.3376033057851238,
+      "noise_gate_threshold": 0.5389181971549988,
+      "noise_gate_validation_F1": 0.9567099567099567,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9889880952380953,
+        "supcon": 0.9654761904761905
+      }
+    },
+    {
+      "rotation": 20,
+      "repeat": 5,
+      "fold": 0,
+      "test_unknown_classes": [
+        "cat",
+        "dog",
+        "insects"
+      ],
+      "val_unknown_classes": [
+        "hen",
+        "rooster"
+      ],
+      "known_classes": [
+        "chirping_birds",
+        "cow",
+        "crickets",
+        "crow",
+        "frog",
+        "pig",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9382936507936508,
+      "novelty_aupr": 0.9712370594506445,
+      "fpr_at_95_tpr": 0.19047619047619047,
+      "unknown_recall": 0.95,
+      "unknown_recall_possible_novel": 0.5333333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.5833333333333334,
+      "known_accuracy": 0.8333333333333334,
+      "open_set_F1": 0.6339410939691446,
+      "noise_gate_F1": 0.9375,
+      "cluster_purity": 1.0,
+      "cluster_nmi": 0.9707644008043961,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.016666666666666666,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 35,
+          "possible_novel": 2,
+          "ambiguous": 3,
+          "noise": 2
+        },
+        "true_unknown": {
+          "known": 25,
+          "possible_novel": 64,
+          "ambiguous": 6,
+          "noise": 25
+        }
+      },
+      "lower_threshold": 0.346900826446281,
+      "upper_threshold": 0.346900826446281,
+      "noise_gate_threshold": 0.7318404316902161,
+      "noise_gate_validation_F1": 0.9956140350877193,
+      "open_set_representation": "SupCon projection",
+      "validation_novelty_auroc": {
+        "panns": 0.9625,
+        "supcon": 0.9889880952380953
+      }
+    },
+    {
+      "rotation": 21,
+      "repeat": 5,
+      "fold": 1,
+      "test_unknown_classes": [
+        "chirping_birds",
+        "hen",
+        "rooster"
+      ],
+      "val_unknown_classes": [
+        "cow",
+        "sheep"
+      ],
+      "known_classes": [
+        "cat",
+        "crickets",
+        "crow",
+        "dog",
+        "frog",
+        "insects",
+        "pig"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9624999999999999,
+      "novelty_aupr": 0.9869341273018539,
+      "fpr_at_95_tpr": 0.23809523809523808,
+      "unknown_recall": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.7083333333333334,
+      "unknown_recall_possible_novel_or_ambiguous": 0.7416666666666667,
+      "known_accuracy": 0.8333333333333334,
+      "open_set_F1": 0.7675753228120517,
+      "noise_gate_F1": 0.9889624724061811,
+      "cluster_purity": 0.6666666666666666,
+      "cluster_nmi": 0.6620050506265667,
+      "hdbscan_n_clusters": 2,
+      "hdbscan_noise_fraction": 0.041666666666666664,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 36,
+          "possible_novel": 0,
+          "ambiguous": 5,
+          "noise": 1
+        },
+        "true_unknown": {
+          "known": 31,
+          "possible_novel": 85,
+          "ambiguous": 4,
+          "noise": 0
+        }
+      },
+      "lower_threshold": 0.3249999999999999,
+      "upper_threshold": 0.3249999999999999,
+      "noise_gate_threshold": 0.5421805381774902,
+      "noise_gate_validation_F1": 0.9802197802197802,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9994047619047619,
+        "supcon": 0.9617559523809524
+      }
+    },
+    {
+      "rotation": 22,
+      "repeat": 5,
+      "fold": 2,
+      "test_unknown_classes": [
+        "cow",
+        "crickets",
+        "sheep"
+      ],
+      "val_unknown_classes": [
+        "crow",
+        "pig"
+      ],
+      "known_classes": [
+        "cat",
+        "chirping_birds",
+        "dog",
+        "frog",
+        "hen",
+        "insects",
+        "rooster"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9795634920634921,
+      "novelty_aupr": 0.9923969532391914,
+      "fpr_at_95_tpr": 0.09523809523809523,
+      "unknown_recall": 0.95,
+      "unknown_recall_possible_novel": 0.6583333333333333,
+      "unknown_recall_possible_novel_or_ambiguous": 0.8083333333333333,
+      "known_accuracy": 0.9761904761904762,
+      "open_set_F1": 0.7329849246231156,
+      "noise_gate_F1": 0.9713024282560706,
+      "cluster_purity": 1.0,
+      "cluster_nmi": 0.9825735343380851,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.008333333333333333,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 39,
+          "possible_novel": 0,
+          "ambiguous": 3,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 18,
+          "possible_novel": 79,
+          "ambiguous": 18,
+          "noise": 5
+        }
+      },
+      "lower_threshold": 0.43450413223140466,
+      "upper_threshold": 0.43450413223140466,
+      "noise_gate_threshold": 0.7888072729110718,
+      "noise_gate_validation_F1": 0.9868421052631579,
+      "open_set_representation": "PANNs CNN14 embeddings",
+      "validation_novelty_auroc": {
+        "panns": 0.9709821428571429,
+        "supcon": 0.9550595238095239
+      }
+    },
+    {
+      "rotation": 23,
+      "repeat": 5,
+      "fold": 3,
+      "test_unknown_classes": [
+        "crow",
+        "frog",
+        "pig"
+      ],
+      "val_unknown_classes": [
+        "cat",
+        "insects"
+      ],
+      "known_classes": [
+        "chirping_birds",
+        "cow",
+        "crickets",
+        "dog",
+        "hen",
+        "rooster",
+        "sheep"
+      ],
+      "test_known_samples": 42,
+      "test_unknown_samples": 120,
+      "novelty_auroc": 0.9793650793650793,
+      "novelty_aupr": 0.991358667675996,
+      "fpr_at_95_tpr": 0.07142857142857142,
+      "unknown_recall": 0.9583333333333334,
+      "unknown_recall_possible_novel": 0.7416666666666667,
+      "unknown_recall_possible_novel_or_ambiguous": 0.7583333333333333,
+      "known_accuracy": 0.9761904761904762,
+      "open_set_F1": 0.7757832487522544,
+      "noise_gate_F1": 0.9846153846153847,
+      "cluster_purity": 0.925,
+      "cluster_nmi": 0.7651422684713156,
+      "hdbscan_n_clusters": 3,
+      "hdbscan_noise_fraction": 0.11666666666666667,
+      "verdict_confusion": {
+        "true_known": {
+          "known": 38,
+          "possible_novel": 2,
+          "ambiguous": 2,
+          "noise": 0
+        },
+        "true_unknown": {
+          "known": 26,
+          "possible_novel": 89,
+          "ambiguous": 2,
+          "noise": 3
+        }
+      },
+      "lower_threshold": 0.3795452937323793,
+      "upper_threshold": 0.3795452937323793,
+      "noise_gate_threshold": 0.5217640995979309,
+      "noise_gate_validation_F1": 0.9956140350877193,
+      "open_set_representation": "SupCon projection",
+      "validation_novelty_auroc": {
+        "panns": 0.9672619047619048,
+        "supcon": 0.9816964285714286
+      }
+    }
+  ],
+  "dataset": {
+    "sources": [
+      "ESC-50"
+    ],
+    "esc50": true,
+    "xeno_canto": false,
+    "real_audio": true,
+    "synthetic_audio": false,
+    "total_samples": 2000,
+    "total_species": 12,
+    "k_unknown_test": 3,
+    "val_unknown_count": 2,
+    "repeats": 6
+  },
+  "embedding_model": "PANNs CNN14 (panns-inference)"
+}

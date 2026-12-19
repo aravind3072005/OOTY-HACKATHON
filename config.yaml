@@ -9,4 +9,7 @@ target_tpr: 0.95
 cluster_min_size: 5
 quality_threshold: 0.35
 novelty_upper_threshold: 0.75
+rotation_k_unknown_test: 3
+rotation_val_unknown_count: 2
+rotation_repeats: 2
 

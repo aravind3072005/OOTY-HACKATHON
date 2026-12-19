@@ -70,3 +70,100 @@ def save_splits(frame: pd.DataFrame, modality: str, path: str | Path) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def _assign_split_map(
+    rows: list[str | None],
+    known: set[str],
+    val_unknown: set[str],
+    test_unknown: set[str],
+) -> Dict[str, str]:
+    """Assign train/val/test splits for known, unknown, and noise rows."""
+    class_positions: dict[str, list[int]] = {}
+    for idx, raw in enumerate(rows):
+        key = "__none__" if raw is None else str(raw)
+        class_positions.setdefault(key, []).append(idx)
+
+    result: Dict[str, str] = {}
+    for label_key, indices in class_positions.items():
+        if label_key == "noise" or label_key in known:
+            cut1 = int(0.70 * len(indices))
+            cut2 = int(0.85 * len(indices))
+            for pos, idx in enumerate(indices):
+                result[str(idx)] = (
+                    "train" if pos < cut1 else ("val_known" if pos < cut2 else "test_known")
+                )
+        elif label_key in val_unknown:
+            for idx in indices:
+                result[str(idx)] = "val_unknown"
+        elif label_key in test_unknown:
+            for idx in indices:
+                result[str(idx)] = "test_unknown"
+        else:
+            for idx in indices:
+                result[str(idx)] = "val_unknown"
+    return result
+
+
+def make_rotation_splits(
+    labels: Iterable[str | None],
+    k_unknown_test: int = 3,
+    val_unknown_count: int = 2,
+    repeats: int = 2,
+    seed: int = 42,
+) -> list[dict]:
+    """Generate repeated leave-k-classes-out rotations for open-set evaluation.
+
+    In each repeat, biological species are shuffled deterministically and
+    partitioned into disjoint test_unknown folds of size k_unknown_test so every
+    species is evaluated as unseen without leaking into training or validation.
+    """
+    rows = [None if x is None else str(x) for x in labels]
+    species = sorted({x for x in rows if x is not None and x != "noise"})
+    if k_unknown_test < 1 or val_unknown_count < 1 or repeats < 1:
+        raise ValueError("k_unknown_test, val_unknown_count, and repeats must be >= 1")
+    if len(species) < k_unknown_test + val_unknown_count + 2:
+        raise ValueError(
+            f"Need at least {k_unknown_test + val_unknown_count + 2} species "
+            f"for rotation splits; found {len(species)}"
+        )
+
+    rotations: list[dict] = []
+    n_folds = max(1, len(species) // k_unknown_test)
+    for repeat_idx in range(repeats):
+        rng = np.random.default_rng(seed + repeat_idx)
+        shuffled = list(species)
+        rng.shuffle(shuffled)
+        # Partition into n_folds disjoint groups; extra remainder classes stay in known.
+        folds = [
+            shuffled[i * k_unknown_test:(i + 1) * k_unknown_test]
+            for i in range(n_folds)
+        ]
+        for fold_idx, test_unk_list in enumerate(folds):
+            test_unknown = set(test_unk_list)
+            # Pick val_unknown from the remaining species in deterministic cyclic order.
+            start = (fold_idx + 1) * k_unknown_test
+            ordered_rest = [
+                shuffled[(start + offset) % len(shuffled)]
+                for offset in range(len(shuffled))
+                if shuffled[(start + offset) % len(shuffled)] not in test_unknown
+            ]
+            val_unknown = set(ordered_rest[:val_unknown_count])
+            known = set(ordered_rest[val_unknown_count:])
+            rotations.append({
+                "rotation": len(rotations),
+                "repeat": repeat_idx,
+                "fold": fold_idx,
+                "test_unknown_classes": sorted(test_unknown),
+                "val_unknown_classes": sorted(val_unknown),
+                "known_classes": sorted(known),
+                "split_map": _assign_split_map(rows, known, val_unknown, test_unknown),
+            })
+    return rotations
+
+
+def apply_split_map(frame: pd.DataFrame, split_map: Dict[str, str]) -> pd.DataFrame:
+    """Return a copy of frame with the given row-index split_map applied."""
+    updated = frame.copy()
+    updated["split"] = [split_map[str(i)] for i in range(len(updated))]
+    return updated

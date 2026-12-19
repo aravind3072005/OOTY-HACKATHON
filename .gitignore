@@ -2,6 +2,7 @@ data/
 outputs/*
 !outputs/metrics/
 !outputs/metrics/*.json
+outputs/metrics/*.png
 __pycache__/
 *.py[cod]
 .pytest_cache/
