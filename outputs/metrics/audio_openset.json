@@ -1,0 +1,60 @@
+{
+  "novelty_auroc": 0.7651821862348178,
+  "novelty_aupr": 0.5660109261518861,
+  "fpr_at_95_tpr": 0.34615384615384615,
+  "unknown_recall": 1.0,
+  "known_accuracy": 0.9615384615384616,
+  "open_set_F1": 0.36619718309859156,
+  "noise_gate_F1": 0.6666666666666666,
+  "cluster_purity": 1.0,
+  "cluster_nmi": 0.7780363445294057,
+  "lower_threshold": 0.8365428590326398,
+  "upper_threshold": 0.8565428590326398,
+  "robustness_curves": {
+    "snr_curve_mean_novelty": {
+      "20": 0.4535399657898134,
+      "10": 0.45175801002176813,
+      "5": 0.45245666330320433,
+      "0": 0.4445012695228039
+    },
+    "overlap_curve_mean_novelty": {
+      "one_call": 0.45390300733093547,
+      "two_calls": 0.5739030073309355
+    }
+  },
+  "ablation": {
+    "table": [
+      {
+        "score": "knn",
+        "with_contrastive": false,
+        "novelty_auroc": 0.9078947368421052
+      },
+      {
+        "score": "maha",
+        "with_contrastive": false,
+        "novelty_auroc": 0.8727226720647773
+      },
+      {
+        "score": "energy",
+        "with_contrastive": false,
+        "novelty_auroc": 0.16852226720647778
+      },
+      {
+        "score": "msp",
+        "with_contrastive": false,
+        "novelty_auroc": 0.8314777327935223
+      },
+      {
+        "score": "combined",
+        "with_contrastive": false,
+        "novelty_auroc": 0.7651821862348178
+      },
+      {
+        "score": "combined",
+        "with_contrastive": true,
+        "novelty_auroc": 0.8335020242914979
+      }
+    ],
+    "better": "contrastive"
+  }
+}
