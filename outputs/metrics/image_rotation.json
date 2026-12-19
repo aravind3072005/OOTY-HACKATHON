@@ -1,0 +1,208 @@
+{
+  "dataset": "CUB-200-2011",
+  "embedding_model": "imageomics/bioclip",
+  "evaluation_protocol": "Leave-20-classes-out across 10 rotations; thresholds calibrated from validation only.",
+  "k_unknown_test": 20,
+  "n_rotations": 10,
+  "open_set_implementation": "shared OpenSetModel",
+  "per_rotation": [
+    {
+      "cluster_nmi_test_unknown": 0.8387171875087486,
+      "cluster_purity_test_unknown": 0.8005071851225697,
+      "fpr_at_95_tpr": 0.5245441795231417,
+      "known_accuracy": 0.8660589060308556,
+      "novelty_aupr": 0.712237984657033,
+      "novelty_auroc": 0.8100124602983596,
+      "open_set_f1": 0.3022162525184688,
+      "rotation": 0,
+      "test_known_count": 1426,
+      "test_unknown_count": 1183,
+      "unknown_recall_possible_novel": 0.19019442096365174,
+      "unknown_recall_possible_novel_or_ambiguous": 0.19019442096365174
+    },
+    {
+      "cluster_nmi_test_unknown": 0.8407364649878624,
+      "cluster_purity_test_unknown": 0.7816482582837723,
+      "fpr_at_95_tpr": 0.32210526315789473,
+      "known_accuracy": 0.8610526315789474,
+      "novelty_aupr": 0.7772686971724436,
+      "novelty_auroc": 0.8771265035996959,
+      "open_set_f1": 0.4366110080395795,
+      "rotation": 1,
+      "test_known_count": 1425,
+      "test_unknown_count": 1177,
+      "unknown_recall_possible_novel": 0.29991503823279525,
+      "unknown_recall_possible_novel_or_ambiguous": 0.29991503823279525
+    },
+    {
+      "cluster_nmi_test_unknown": 0.8224483270729315,
+      "cluster_purity_test_unknown": 0.7560771165129925,
+      "fpr_at_95_tpr": 0.34151472650771386,
+      "known_accuracy": 0.8723702664796634,
+      "novelty_aupr": 0.8400337879826134,
+      "novelty_auroc": 0.8925149510527163,
+      "open_set_f1": 0.581148912437256,
+      "rotation": 2,
+      "test_known_count": 1426,
+      "test_unknown_count": 1193,
+      "unknown_recall_possible_novel": 0.43671416596814755,
+      "unknown_recall_possible_novel_or_ambiguous": 0.43671416596814755
+    },
+    {
+      "cluster_nmi_test_unknown": 0.8427236863323126,
+      "cluster_purity_test_unknown": 0.7694278394534586,
+      "fpr_at_95_tpr": 0.5213435969209237,
+      "known_accuracy": 0.8733379986004198,
+      "novelty_aupr": 0.7548850332206662,
+      "novelty_auroc": 0.8383735946679702,
+      "open_set_f1": 0.42424242424242425,
+      "rotation": 3,
+      "test_known_count": 1429,
+      "test_unknown_count": 1171,
+      "unknown_recall_possible_novel": 0.28693424423569597,
+      "unknown_recall_possible_novel_or_ambiguous": 0.28693424423569597
+    },
+    {
+      "cluster_nmi_test_unknown": 0.7461347469535057,
+      "cluster_purity_test_unknown": 0.699228791773779,
+      "fpr_at_95_tpr": 0.530812324929972,
+      "known_accuracy": 0.8683473389355743,
+      "novelty_aupr": 0.710934859854718,
+      "novelty_auroc": 0.8032122874856884,
+      "open_set_f1": 0.33842070338420704,
+      "rotation": 4,
+      "test_known_count": 1428,
+      "test_unknown_count": 1167,
+      "unknown_recall_possible_novel": 0.2185089974293059,
+      "unknown_recall_possible_novel_or_ambiguous": 0.2185089974293059
+    },
+    {
+      "cluster_nmi_test_unknown": 0.7229694264828906,
+      "cluster_purity_test_unknown": 0.6343537414965986,
+      "fpr_at_95_tpr": 0.5382456140350877,
+      "known_accuracy": 0.8729824561403509,
+      "novelty_aupr": 0.771292484348599,
+      "novelty_auroc": 0.8361230457095119,
+      "open_set_f1": 0.5041224970553593,
+      "rotation": 5,
+      "test_known_count": 1425,
+      "test_unknown_count": 1176,
+      "unknown_recall_possible_novel": 0.36394557823129253,
+      "unknown_recall_possible_novel_or_ambiguous": 0.36394557823129253
+    },
+    {
+      "cluster_nmi_test_unknown": 0.7805096805868119,
+      "cluster_purity_test_unknown": 0.7283431455004206,
+      "fpr_at_95_tpr": 0.5403508771929825,
+      "known_accuracy": 0.872280701754386,
+      "novelty_aupr": 0.7244416806723811,
+      "novelty_auroc": 0.825480353533118,
+      "open_set_f1": 0.3790271636133923,
+      "rotation": 6,
+      "test_known_count": 1425,
+      "test_unknown_count": 1189,
+      "unknown_recall_possible_novel": 0.2523128679562658,
+      "unknown_recall_possible_novel_or_ambiguous": 0.2523128679562658
+    },
+    {
+      "cluster_nmi_test_unknown": 0.8502986365521525,
+      "cluster_purity_test_unknown": 0.7972858354537744,
+      "fpr_at_95_tpr": 0.6134453781512605,
+      "known_accuracy": 0.8662464985994398,
+      "novelty_aupr": 0.7514304672105345,
+      "novelty_auroc": 0.8113246995150901,
+      "open_set_f1": 0.4392350400987045,
+      "rotation": 7,
+      "test_known_count": 1428,
+      "test_unknown_count": 1179,
+      "unknown_recall_possible_novel": 0.30195080576759964,
+      "unknown_recall_possible_novel_or_ambiguous": 0.30195080576759964
+    },
+    {
+      "cluster_nmi_test_unknown": 0.8234450417905671,
+      "cluster_purity_test_unknown": 0.8051282051282052,
+      "fpr_at_95_tpr": 0.5052557813594954,
+      "known_accuracy": 0.8661527680448493,
+      "novelty_aupr": 0.7764832843982372,
+      "novelty_auroc": 0.8526560413035535,
+      "open_set_f1": 0.4825090470446321,
+      "rotation": 8,
+      "test_known_count": 1427,
+      "test_unknown_count": 1170,
+      "unknown_recall_possible_novel": 0.3418803418803419,
+      "unknown_recall_possible_novel_or_ambiguous": 0.3418803418803419
+    },
+    {
+      "cluster_nmi_test_unknown": 0.8155716601377674,
+      "cluster_purity_test_unknown": 0.7895181741335587,
+      "fpr_at_95_tpr": 0.6575438596491228,
+      "known_accuracy": 0.871578947368421,
+      "novelty_aupr": 0.6929433302328329,
+      "novelty_auroc": 0.7780379943942697,
+      "open_set_f1": 0.34509803921568627,
+      "rotation": 9,
+      "test_known_count": 1425,
+      "test_unknown_count": 1183,
+      "unknown_recall_possible_novel": 0.2231614539306847,
+      "unknown_recall_possible_novel_or_ambiguous": 0.2231614539306847
+    }
+  ],
+  "repeats": 1,
+  "summary": {
+    "cluster_nmi_test_unknown": {
+      "max": 0.8502986365521525,
+      "mean": 0.808355485840555,
+      "min": 0.7229694264828906,
+      "std": 0.04162538435876813
+    },
+    "cluster_purity_test_unknown": {
+      "max": 0.8051282051282052,
+      "mean": 0.756151829285913,
+      "min": 0.6343537414965986,
+      "std": 0.05181318135010098
+    },
+    "fpr_at_95_tpr": {
+      "max": 0.6575438596491228,
+      "mean": 0.5095161601427595,
+      "min": 0.32210526315789473,
+      "std": 0.09933497700955353
+    },
+    "known_accuracy": {
+      "max": 0.8733379986004198,
+      "mean": 0.8690408513532908,
+      "min": 0.8610526315789474,
+      "std": 0.0038904927053046
+    },
+    "novelty_aupr": {
+      "max": 0.8400337879826134,
+      "mean": 0.7511951609750058,
+      "min": 0.6929433302328329,
+      "std": 0.04108134732915244
+    },
+    "novelty_auroc": {
+      "max": 0.8925149510527163,
+      "mean": 0.8324861931559975,
+      "min": 0.7780379943942697,
+      "std": 0.03297642677818538
+    },
+    "open_set_f1": {
+      "max": 0.581148912437256,
+      "mean": 0.42326310876497103,
+      "min": 0.3022162525184688,
+      "std": 0.08082552136671234
+    },
+    "unknown_recall_possible_novel": {
+      "max": 0.43671416596814755,
+      "mean": 0.2915517914595781,
+      "min": 0.19019442096365174,
+      "std": 0.07132379768332232
+    },
+    "unknown_recall_possible_novel_or_ambiguous": {
+      "max": 0.43671416596814755,
+      "mean": 0.2915517914595781,
+      "min": 0.19019442096365174,
+      "std": 0.07132379768332232
+    }
+  },
+  "val_unknown_count": 20
+}
