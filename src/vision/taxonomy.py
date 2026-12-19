@@ -101,11 +101,11 @@ def _lookup_lineage(label: str) -> Dict[str, Optional[str]]:
                 _same_common_name(str(item.get("preferred_common_name") or ""), query_name)
                 or _same_common_name(str(item.get("name") or ""), query_name)
             )
-            and item.get("rank") in {"species", "genus", "family", "order", "class"}
+            and item.get("rank") in {"species", "subspecies", "genus", "family", "order", "class"}
         ]
     if not exact:
         for item in broader_results:
-            if item.get("rank") not in {"species", "genus", "family", "order", "class"}:
+            if item.get("rank") not in {"species", "subspecies", "genus", "family", "order", "class"}:
                 continue
             taxon_id = item.get("id")
             if not isinstance(taxon_id, int):
@@ -128,7 +128,7 @@ def _lookup_lineage(label: str) -> Dict[str, Optional[str]]:
             f"No exact iNaturalist taxon match for {label!r}; "
             f"nearby results were {candidates}."
         )
-    rank_order = {"species": 0, "genus": 1, "family": 2, "order": 3, "class": 4}
+    rank_order = {"species": 0, "subspecies": 1, "genus": 2, "family": 3, "order": 4, "class": 5}
     chosen = min(
         (item for item in exact if item.get("is_active")),
         key=lambda item: rank_order.get(str(item.get("rank")), 99),

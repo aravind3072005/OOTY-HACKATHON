@@ -212,7 +212,13 @@ def predict_images(
                 (rank for rank in ("family", "order", "class") if lineage.get(rank)),
                 None,
             )
-            explanation = "This image is biological-looking but falls outside the known-species boundary."
+            if match_level:
+                explanation = (
+                    f"This image is biological-looking, falls outside the known-species "
+                    f"boundary, and is closest to {match_level} {lineage[match_level]}."
+                )
+            else:
+                explanation = "This image is biological-looking but falls outside the known-species boundary."
         elif verdict == "noise":
             nearest_species, top1_species = None, None
             match_level = item.get("lineage_match_level")
