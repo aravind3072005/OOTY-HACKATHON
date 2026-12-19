@@ -109,19 +109,39 @@ def _apply_shared_fake_metadata(
     image_rows: List[Dict[str, Any]],
     audio_rows: List[Dict[str, Any]],
     seed: int,
+    shared_metadata_path: Optional[Path] = None,
 ) -> List[str]:
-    """Fill absent context fields with Laptop 1's shared, explicitly synthetic helper."""
+    """Fill absent context fields from shared_metadata.parquet or make_fake_metadata.
+
+    Image rows are mapped by sorted image path (the order produced by
+    ``build_image_manifest``) so row ``i`` aligns 1-to-1 with row ``i`` of
+    ``shared_metadata.parquet`` (``modality == 'image'``) and with
+    ``make_fake_metadata(n_audio=2000, n_image=11788, seed=42)``.
+    """
     if not image_rows and not audio_rows:
         return []
-    from src.common.fake_metadata import make_fake_metadata
+    if shared_metadata_path is not None and shared_metadata_path.is_file():
+        pd = _parquet_engine()
+        shared = pd.read_parquet(shared_metadata_path)
+        shared_img = shared[shared["modality"] == "image"].to_dict(orient="records")
+        shared_aud = shared[shared["modality"] == "audio"].to_dict(orient="records")
+        if len(shared_img) >= len(image_rows) and len(shared_aud) >= len(audio_rows):
+            fake_rows = {
+                "image": shared_img[:len(image_rows)],
+                "audio": shared_aud[:len(audio_rows)],
+            }
+        else:
+            shared_metadata_path = None
+    if shared_metadata_path is None or not shared_metadata_path.is_file():
+        from src.common.fake_metadata import make_fake_metadata
 
-    fake_audio, fake_image = make_fake_metadata(
-        n_audio=len(audio_rows), n_image=len(image_rows), seed=seed
-    )
-    fake_rows = {
-        "audio": fake_audio.to_dict(orient="records"),
-        "image": fake_image.to_dict(orient="records"),
-    }
+        fake_audio, fake_image = make_fake_metadata(
+            n_audio=len(audio_rows), n_image=len(image_rows), seed=seed
+        )
+        fake_rows = {
+            "audio": fake_audio.to_dict(orient="records"),
+            "image": fake_image.to_dict(orient="records"),
+        }
     if len(fake_rows["audio"]) != len(audio_rows) or len(fake_rows["image"]) != len(image_rows):
         raise RuntimeError("Shared fake-metadata helper returned mismatched row counts.")
     generated_fields: set[str] = set()
@@ -129,7 +149,10 @@ def _apply_shared_fake_metadata(
         not _is_missing_metadata(row.get("event_id"))
         for row in image_rows + audio_rows
     )
-    for modality, rows in (("audio", audio_rows), ("image", image_rows)):
+    # Sort image rows by path so shared_metadata row i maps deterministically to
+    # sorted CUB image path i without altering the caller's list order.
+    ordered_image_rows = sorted(image_rows, key=lambda row: str(row.get("path") or ""))
+    for modality, rows in (("audio", audio_rows), ("image", ordered_image_rows)):
         for row, fake in zip(rows, fake_rows[modality]):
             for field in ("site", "recorder_id", "timestamp", "habitat"):
                 if _is_missing_metadata(row.get(field)):
@@ -322,7 +345,10 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
 
     audio_metadata_rows = audio_manifest if audio_manifest else audio_predictions
     synthetic_metadata_fields = _apply_shared_fake_metadata(
-        image_rows, audio_metadata_rows, args.seed
+        image_rows,
+        audio_metadata_rows,
+        args.seed,
+        shared_metadata_path=data_dir / "processed" / "shared_metadata.parquet",
     )
     if audio_manifest:
         audio_predictions = _attach_audio_metadata(audio_predictions, audio_manifest)

@@ -29,3 +29,20 @@ def test_existing_event_ids_are_not_replaced_or_fabricated_for_missing_rows():
 
     assert images[0]["event_id"] == "real-event"
     assert audio[0]["event_id"] is None
+
+
+def test_shared_metadata_parquet_matches_make_fake_metadata():
+    from pathlib import Path
+    import pandas as pd
+    from src.common.fake_metadata import make_fake_metadata
+
+    shared_path = Path("data/processed/shared_metadata.parquet")
+    if not shared_path.is_file():
+        return
+    shared = pd.read_parquet(shared_path)
+    fake_audio, fake_image = make_fake_metadata(n_audio=2000, n_image=11788, seed=42)
+    shared_img = shared[shared["modality"] == "image"].reset_index(drop=True)
+    shared_aud = shared[shared["modality"] == "audio"].reset_index(drop=True)
+    assert list(shared_img["event_id"]) == list(fake_image["event_id"])
+    assert list(shared_aud["event_id"]) == list(fake_audio["event_id"])
+
