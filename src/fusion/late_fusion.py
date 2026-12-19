@@ -66,6 +66,25 @@ def _plausibility(
     return float((multiplier - 0.5) / 1.5), float(multiplier)
 
 
+def _taxonomic_conflict(selected: List[Dict[str, Any]]) -> Tuple[bool, str]:
+    """Compare biological modalities at the deepest shared lineage rank (order/class)."""
+    bio = [
+        row for row in selected
+        if row.get("verdict") in ("known", "possible_novel")
+        and (row.get("top1_species") or row.get("nearest_species"))
+    ]
+    if len(bio) < 2:
+        return False, "single_or_non_bio"
+    lineages = [_json_value(row.get("lineage")) for row in bio]
+    for rank in ("order", "class"):
+        vals = [lin.get(rank) for lin in lineages]
+        if all(vals):
+            normalized = {str(v).strip().lower() for v in vals}
+            return len(normalized) > 1, f"{rank}:{'/'.join(sorted(normalized))}"
+    names = {str(row.get("top1_species") or row.get("nearest_species")) for row in bio}
+    return len(names) > 1, f"species:{'/'.join(sorted(names))}"
+
+
 def fuse_events(
     observations: List[Dict[str, Any]],
     train_metadata: Optional[List[Dict[str, Any]]] = None,
@@ -103,12 +122,9 @@ def fuse_events(
                 probability = float(row.get("top1_prob") or confidence)
                 species_weights[str(species)] += weight * probability * multiplier
         verdict = verdict_weights.most_common(1)[0][0]
-        conflict = len({str(row.get("verdict")) for row in selected}) > 1
-        named_species = {
-            str(row.get("top1_species") or row.get("nearest_species"))
-            for row in selected if row.get("top1_species") or row.get("nearest_species")
-        }
-        conflict = conflict or len(named_species) > 1
+        verdict_conflict = len({str(row.get("verdict")) for row in selected}) > 1
+        taxon_conflict, taxon_cmp = _taxonomic_conflict(selected)
+        conflict = verdict_conflict or taxon_conflict
         species = species_weights.most_common(1)[0][0] if species_weights else None
         if verdict != "known":
             # Do not attach a known species name to a novel/noise/ambiguous event.
@@ -118,6 +134,7 @@ def fuse_events(
             lineage_candidates or selected,
             key=lambda row: float(row.get("confidence") or 0.0),
         )
+        dominant = max(selected, key=lambda row: float(row.get("confidence") or 0.0))
         confidence = sum(float(r.get("confidence") or 0.0) for r in selected) / len(selected)
         if len(selected) == 1:
             confidence *= 0.9
@@ -133,20 +150,46 @@ def fuse_events(
         cluster_coherence = max((float(c.get("coherence") or 0.0) for c in linked_clusters), default=0.0)
         artifact = max((float(c.get("artefact_score") or 0.0) for c in linked_clusters), default=0.0)
         recurrence = min(1.0, len({str(r.get("timestamp", ""))[:10] for r in selected if r.get("timestamp")}) / 3.0)
+        eco_anomaly = 1.0 - plausibility
         event_priority = priority_score(
             novelty=novelty,
             cluster_coherence=cluster_coherence,
             recurrence=recurrence,
-            ecological_anomaly=1.0 - plausibility,
+            ecological_anomaly=eco_anomaly,
             quality=quality,
             artefact_penalty=artifact,
         )
         lineage = _json_value(best.get("lineage"))
         modalities = sorted(by_modality)
+        votes_str = ", ".join(f"{k}={v:.2f}" for k, v in verdict_weights.most_common())
+        if len(selected) == 1:
+            dom_str = (
+                f"{dominant.get('modality')} (single modality, 0.9x conf="
+                f"{float(dominant.get('confidence') or 0.0):.2f}, qual={float(dominant.get('quality') or 0.0):.2f})"
+            )
+        else:
+            other = [r for r in selected if r is not dominant][0]
+            dom_str = (
+                f"{dominant.get('modality')} (conf={float(dominant.get('confidence') or 0.0):.2f}, "
+                f"qual={float(dominant.get('quality') or 0.0):.2f} vs {other.get('modality')} "
+                f"conf={float(other.get('confidence') or 0.0):.2f}, qual={float(other.get('quality') or 0.0):.2f})"
+            )
+        comps = _json_value(best.get("score_components"))
+        comp_str = (
+            f"knn={float(comps.get('knn') or 0.0):.2f}, maha={float(comps.get('maha') or 0.0):.2f}, "
+            f"energy={float(comps.get('energy') or 0.0):.2f}, msp={float(comps.get('msp') or 0.0):.2f}"
+        )
+        closest_sp = best.get("top1_species") or best.get("nearest_species") or "none"
+        lin_parts = ", ".join(
+            f"{r}={lineage[r]}" for r in ("class", "order", "family", "genus") if lineage.get(r)
+        ) or "none"
         explanation = (
-            f"Fused {', '.join(modalities)} evidence for event {event_id}; "
-            f"verdict={verdict}, conflict={'yes' if conflict else 'no'}, "
-            f"ecological plausibility={plausibility:.2f}."
+            f"Verdict={verdict} (votes: {votes_str}; conflict={'yes' if conflict else 'no'} [{taxon_cmp}]); "
+            f"dominant={dom_str}; novelty={novelty:.2f} ({comp_str}); "
+            f"closest_taxon={closest_sp} ({lin_parts}); "
+            f"priority={event_priority:.2f} [novelty={novelty:.2f}, coherence={cluster_coherence:.2f}, "
+            f"recurrence={recurrence:.2f}, eco_anomaly={eco_anomaly:.2f}, quality={quality:.2f}, "
+            f"artefact_penalty={artifact:.2f}]."
         )
         fused.append({
             "event_id": event_id,
