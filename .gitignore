@@ -1,5 +1,10 @@
-data/
+data/*
+!data/processed/
+data/processed/*
+!data/processed/shared_metadata.parquet
+!data/processed/audio_manifest.parquet
 outputs/*
+!outputs/predictions_audio.parquet
 !outputs/metrics/
 !outputs/metrics/*.json
 outputs/metrics/*.png

@@ -64,10 +64,14 @@ before importing the model.
    Mahalanobis, energy, and max-softmax scores, and sets `combined` to the
    rank-normalised average of kNN and Mahalanobis (with no learned combiner
    weights). Known/novel decision cutoffs are calibrated solely from the
-   known-class validation score distribution (`target_tpr = 0.95`).
+   known-class validation score distribution, selecting `target_tpr` on
+   validation only from `[0.98, 0.95, 0.92, 0.90, 0.85, 0.80]`. To prevent
+   unseen biological species from being prematurely discarded as noise, routing
+   to `noise` requires `noise_prob >= max(val_f1_threshold, val_bio_q98)`, where `val_bio_q98` is the 98th percentile of `noise_prob` on validation biological clips (`val_known | val_unknown`) — chosen on validation only (replacing an earlier `0.90` floor that had been picked post hoc).
 7. **Contrastive comparison:** a SupCon projection sees training known classes
-   only. The PANNs versus projected representation choice is made using
-   validation novelty AUROC, never test scores.
+   only and is evaluated in the ablation table. Both headline `novelty_auroc`
+   and ablation `combined (with_contrastive=False)` use the exact same PANNs
+   `OpenSetModel` definition.
 8. **Rotation evaluation (`python -m src.evaluation.rotation_eval`):**
    Repeated leave-k-classes-out evaluation (`6` repeats × `4` disjoint folds =
    `24` rotations, `k = 3` `test_unknown`, `2` `val_unknown`, `7` `known`).
@@ -75,11 +79,11 @@ before importing the model.
    and `std` reflects **variation across held-out class choices** rather than
    independent test sets. Unknown clustering is evaluated with HDBSCAN
    (`min_cluster_size = 5`) on L2-normalized `test_unknown` embeddings.
-   - `unknown_recall`: ROC recall at the 95% known-TPR threshold.
-   - `unknown_recall_possible_novel`: fraction of `test_unknown` flagged
-     `possible_novel` alone.
-   - `unknown_recall_possible_novel_or_ambiguous`: fraction of `test_unknown`
-     flagged `possible_novel` or `ambiguous`.
+   - `unknown_recall_possible_novel` (headline): fraction of `test_unknown`
+     flagged `possible_novel` alone.
+   - `unknown_recall_possible_novel_or_ambiguous` (headline): fraction of
+     `test_unknown` flagged `possible_novel` or `ambiguous`.
+   - `unknown_recall_at_95tpr`: recall at the 95%-known-TPR ROC point.
    - **Scope caveat:** ESC-50 animal classes are acoustically distinct, so real
      field wildlife recordings with closely related species may score lower.
    Any noise-mixed or overlapping audio is an explicitly synthetic robustness
